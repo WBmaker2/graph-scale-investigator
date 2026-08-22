@@ -119,7 +119,7 @@ export function StartScreen({ onStart }: Props) {
                 <strong>2026-08-06</strong> · 단계별 필수 액션 버튼에 `gi-pulse` 아우라 강조를 추가했습니다.
               </li>
               <li>
-                <strong>2026-08-22</strong> · 단위 변환·눈금선·동점 선택·목적 선택과 모바일 입력 흐름을 개선 중입니다.
+                <strong>2026-08-22</strong> · 단위 변환·눈금선·동점 선택·목적 선택과 모바일 입력 흐름을 개선했습니다.
               </li>
             </ul>
           </div>
