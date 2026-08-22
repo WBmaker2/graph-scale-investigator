@@ -5,9 +5,10 @@
  *  - role="img" + title/desc로 스크린리더 지원 (사양서 12절)
  *  - 키보드 접근 가능한 데이터 포인트 (사양서 12절)
  */
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import type { GraphVariant, GraphCase } from '@/types'
-import { getTickValues, valueToRatio } from '@/lib/graphScale'
+import { getLabeledTickValues, getTickValues, valueToRatio } from '@/lib/graphScale'
+import { getDisplayValues } from '@/lib/graphValues'
 
 type Props = {
   variant: GraphVariant
@@ -26,11 +27,6 @@ type Props = {
   highlightSelect?: boolean
 }
 
-const PATTERN_IDS = {
-  fair: 'pattern-fair-stripes',
-  watch: 'pattern-watch-dots',
-}
-
 export function InvestigationChart({
   variant,
   caseData,
@@ -44,8 +40,10 @@ export function InvestigationChart({
 }: Props) {
   const { axis } = variant
   const chartType = variant.chartType ?? caseData.chartType
-  const values = caseData.values
+  const displayValues = getDisplayValues(caseData, variant)
+  const values = displayValues.values
   const categories = caseData.categories
+  const chartId = useId().replace(/:/g, '')
 
   // 여백: 왼쪽(축 라벨), 아래(범주), 위(여유). 라벨 가독성 위해 여유 확대 (스크린샷 개선점)
   const margin = { top: 28, right: 18, bottom: 54, left: 54 }
@@ -55,6 +53,14 @@ export function InvestigationChart({
   const ticks = useMemo(() => {
     try {
       return getTickValues(axis)
+    } catch {
+      return []
+    }
+  }, [axis])
+
+  const labeledTicks = useMemo(() => {
+    try {
+      return getLabeledTickValues(axis)
     } catch {
       return []
     }
@@ -73,11 +79,13 @@ export function InvestigationChart({
   const actualMin = Math.min(...values)
   const actualDiff = actualMax - actualMin
 
-  const variantLabel = variant.tag === 'fair' ? '정직하게 보임' : '주의해서 보기'
-  const title = `${variant.displayName}: ${caseData.title}. ${variantLabel}. 세로축 ${axis.min}부터 ${axis.max}까지, 한 칸 ${axis.tickStep}${axis.unit}.`
+  const learnerLabel = `그래프 ${variant.id}`
+  const title = `${learnerLabel}: ${caseData.title}. 세로축 ${axis.min}부터 ${axis.max}까지, 한 칸 ${axis.tickStep}${axis.unit}.`
 
   // 정직/주의 패턴 - 색 외에 텍스처로 구분 (사양서 12절 색 의존 금지)
-  const patternId = PATTERN_IDS[variant.tag]
+  const patternId = `pattern-${chartId}-${variant.tag}`
+  const titleId = `${chartId}-title`
+  const descId = `${chartId}-desc`
 
   return (
     <figure
@@ -86,8 +94,7 @@ export function InvestigationChart({
     >
       <div className="gi-chart-header">
         <span className={`gi-chart-tag gi-chart-tag-${variant.tag}`}>
-          {variant.displayName}
-          <span className="gi-chart-tag-label"> {variantLabel}</span>
+          {learnerLabel}
         </span>
         {onSelect && (
           <button
@@ -95,9 +102,9 @@ export function InvestigationChart({
             className={`gi-chart-select-btn ${highlightSelect ? 'gi-pulse' : ''}`}
             onClick={() => onSelect(variant.id)}
             aria-pressed={selected}
-            aria-label={`${variant.displayName}을(를) 차이가 더 크게 보이는 그래프로 선택`}
+            aria-label={`${learnerLabel}를 차이가 더 크게 보이는 그래프로 선택`}
           >
-            {selected ? `✓ ${variant.id}번 선택됨` : `${variant.id}번이 더 커 보여요`}
+            {selected ? `✓ ${learnerLabel} 선택됨` : `${learnerLabel}가 더 커 보여요`}
           </button>
         )}
       </div>
@@ -107,11 +114,11 @@ export function InvestigationChart({
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-labelledby={`${variant.id}-title ${variant.id}-desc`}
+        aria-labelledby={`${titleId} ${descId}`}
         className="gi-chart-svg"
       >
-        <title id={`${variant.id}-title`}>{title}</title>
-        <desc id={`${variant.id}-desc`}>
+        <title id={titleId}>{title}</title>
+        <desc id={descId}>
           {caseData.categories
             .map((c, i) => `${c} ${values[i]}${axis.unit}`)
             .join(', ')}
@@ -122,7 +129,7 @@ export function InvestigationChart({
         <defs>
           {/* 정직: 사선 패턴 / 주의: 점 패턴. 색 외 텍스처로 구분 (사양서 12절) */}
           <pattern
-            id={PATTERN_IDS.fair}
+            id={`pattern-${chartId}-fair`}
             patternUnits="userSpaceOnUse"
             width="6"
             height="6"
@@ -132,7 +139,7 @@ export function InvestigationChart({
             <line x1="0" y1="0" x2="0" y2="6" stroke="#2563eb" strokeWidth="2" />
           </pattern>
           <pattern
-            id={PATTERN_IDS.watch}
+            id={`pattern-${chartId}-watch`}
             patternUnits="userSpaceOnUse"
             width="6"
             height="6"
@@ -156,15 +163,17 @@ export function InvestigationChart({
                 strokeWidth="1"
                 strokeDasharray="2 3"
               />
-              <text
-                x={margin.left - 8}
-                y={y + 4}
-                textAnchor="end"
-                fontSize="12"
-                className="gi-chart-axis-text"
-              >
-                {t}
-              </text>
+              {labeledTicks.some((label) => Math.abs(label - t) < 1e-6) && (
+                <text
+                  x={margin.left - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                  fontSize="12"
+                  className="gi-chart-axis-text"
+                >
+                  {t}
+                </text>
+              )}
             </g>
           )
         })}

@@ -5,19 +5,22 @@
  *  - 모바일에서는 세로 흐름으로 전환 (사양서 11.2절)
  */
 import { useState } from 'react'
-import type { GraphCase } from '@/types'
+import type { ChartType, GraphCase, GraphChoice } from '@/types'
+import { isCorrectMoreEmphasized } from '@/lib/graphValidation'
 import { InvestigationChart } from './InvestigationChart'
 
 type Props = {
   caseData: GraphCase
-  selectedVariantId?: string
-  onSelectVariant?: (id: string) => void
+  selectedVariantId?: GraphChoice
+  onSelectVariant?: (id: GraphChoice) => void
   /** observe 단계에서 선택 가능 여부 */
   selectable?: boolean
   /** 강제로 0 시작 축으로 미리보기 (수사 도구 "축 0으로 보기") */
   forceZeroStart?: boolean
   /** 선택 버튼 강조 애니메이션 (아직 선택 안 했을 때 학생 안내) */
   highlightSelect?: boolean
+  /** 목적 선택 후 선택한 그래프 형태를 미리보기로 반영 */
+  chartTypeOverride?: ChartType
 }
 
 export function GraphComparePanel({
@@ -27,6 +30,7 @@ export function GraphComparePanel({
   selectable = false,
   forceZeroStart = false,
   highlightSelect = false,
+  chartTypeOverride,
 }: Props) {
   const [showValueLabels, setShowValueLabels] = useState(true)
   const [showActualDiff, setShowActualDiff] = useState(false)
@@ -61,8 +65,8 @@ export function GraphComparePanel({
         {caseData.variants.map((v) => {
           // forceZeroStart 도구: min을 0으로 강제 (수사 도구 "축 0으로 보기")
           const variant = forceZeroStart
-            ? { ...v, axis: { ...v.axis, min: 0 } }
-            : v
+            ? { ...v, axis: { ...v.axis, min: 0 }, chartType: chartTypeOverride ?? v.chartType }
+            : { ...v, chartType: chartTypeOverride ?? v.chartType }
           return (
             <InvestigationChart
               key={v.id}
@@ -79,9 +83,25 @@ export function GraphComparePanel({
       </div>
 
       {selectable && (
-        <p className="gi-compare-prompt">
-          어느 쪽이 차이를 <strong>더 크게</strong> 보이게 하나요? 그래프를 선택해 보세요.
-        </p>
+        <>
+          <p className="gi-compare-prompt" aria-live="polite">
+            {selectedVariantId
+              ? isCorrectMoreEmphasized(caseData, selectedVariantId)
+                ? '좋아요. 축과 눈금을 비교한 결과와 잘 맞는 선택이에요.'
+                : selectedVariantId === 'tie'
+                  ? '두 그래프가 정말 같은 정도로 보이는지 축 범위와 눈금을 다시 확인해 보세요.'
+                  : '선택한 뒤에도 실제 값과 축 범위를 다시 확인해 보세요.'
+              : '어느 쪽이 차이를 더 크게 보이게 하나요? 또는 두 그래프가 같다고 생각하나요?'}
+          </p>
+          <button
+            type="button"
+            className={`gi-chart-tie-btn ${selectedVariantId === 'tie' ? 'gi-chart-tie-selected' : ''} ${highlightSelect && !selectedVariantId ? 'gi-pulse' : ''}`}
+            onClick={() => onSelectVariant?.('tie')}
+            aria-pressed={selectedVariantId === 'tie'}
+          >
+            {selectedVariantId === 'tie' ? '✓ 두 그래프가 같은 정도로 보여요' : '두 그래프가 같은 정도로 보여요'}
+          </button>
+        </>
       )}
     </section>
   )

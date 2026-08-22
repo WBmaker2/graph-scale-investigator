@@ -12,6 +12,11 @@ const TO_MM: Record<LengthUnit, number> = {
   m: 1000,
 }
 
+/** 문자열 단위가 길이 변환으로 지원되는지 확인한다. */
+export function isLengthUnit(unit: string): unit is LengthUnit {
+  return unit in TO_MM
+}
+
 /** 두 단위 간 변환 배율. convertUnit(120, 'm', 'cm') === 12000 */
 export function convertUnit(value: number, from: LengthUnit, to: LengthUnit): number {
   if (!TO_MM[from]) throw new Error(`알 수 없는 단위: ${from}`)

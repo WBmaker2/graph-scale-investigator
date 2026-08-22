@@ -19,14 +19,21 @@ type Props = {
 export function ResultCard({ caseData, state, onPrev, onNext, isLast }: Props) {
   const [copied, setCopied] = useState(false)
   const [showTextFallback, setShowTextFallback] = useState(false)
+  const selectedGraphLabel = state.selectedGraphId === 'tie'
+    ? '두 그래프가 같은 정도로 보임'
+    : state.selectedGraphId
+      ? `그래프 ${state.selectedGraphId}`
+      : '없음'
+  const selectedPurposeLabel = state.selectedPurpose
+    ? caseData.purposeOptions?.find((option) => option.id === state.selectedPurpose)?.label ?? state.selectedPurpose
+    : undefined
 
   const lines = [
     `[수사 기록] ${caseData.title}`,
     `핵심 개념: ${caseData.coreConcept}`,
     summarizeEvidence(state, caseData),
-    state.selectedGraphId
-      ? `차이가 더 크게 보인 그래프: ${state.selectedGraphId}`
-      : '선택한 그래프: 없음',
+    `그래프 인상 선택: ${selectedGraphLabel}`,
+    ...(selectedPurposeLabel ? [`선택한 목적: ${selectedPurposeLabel}`] : []),
     state.repairedAxis
       ? `고친 축: ${state.repairedAxis.min}~${state.repairedAxis.max}, 한 칸 ${state.repairedAxis.tickStep}${state.repairedAxis.unit}`
       : '고친 축: 없음',
@@ -73,6 +80,18 @@ export function ResultCard({ caseData, state, onPrev, onNext, isLast }: Props) {
                   .join(', ')}
           </span>
         </div>
+        <div className="gi-result-row">
+          <span className="gi-result-label">그래프 인상 선택</span>
+          <span className="gi-result-value">{selectedGraphLabel}</span>
+        </div>
+        {selectedPurposeLabel && (
+          <div className="gi-result-row">
+            <span className="gi-result-label">선택한 목적</span>
+            <span className="gi-result-value">
+              {selectedPurposeLabel} · {state.selectedChartType === 'line' ? '선그래프' : '막대그래프'}
+            </span>
+          </div>
+        )}
         <div className="gi-result-row">
           <span className="gi-result-label">고친 축</span>
           <span className="gi-result-value">

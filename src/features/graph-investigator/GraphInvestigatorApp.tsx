@@ -19,8 +19,8 @@ export function GraphInvestigatorApp() {
 
   const caseData = graphCases[view.index]
   if (!caseData) {
-    setView({ kind: 'start' })
-    return null
+    // 외부 입력으로 잘못된 미션 번호가 들어와도 렌더링 중 상태를 바꾸지 않고 안전하게 시작 화면으로 복귀한다.
+    return <StartScreen onStart={(i) => setView({ kind: 'mission', index: i })} />
   }
 
   const goNext = () => {

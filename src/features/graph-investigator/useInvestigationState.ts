@@ -5,7 +5,7 @@
  *  - state는 ref로도 추적하여 nextPhase가 항상 최신 상태를 기반으로 판정 (React 18 배치 안전)
  */
 import { useCallback, useRef, useState } from 'react'
-import type { InvestigationState, Phase, AxisConfig, GraphCase } from '@/types'
+import type { InvestigationState, Phase, AxisConfig, GraphCase, GraphChoice } from '@/types'
 
 const PHASE_ORDER: Phase[] = ['observe', 'check-values', 'explain', 'repair', 'reflect']
 
@@ -14,6 +14,8 @@ function createInitialState(missionId: string): InvestigationState {
     missionId,
     phase: 'observe',
     selectedGraphId: undefined,
+    selectedPurpose: undefined,
+    selectedChartType: undefined,
     valueTableOpened: false,
     selectedEvidence: [],
     repairedAxis: undefined,
@@ -28,10 +30,25 @@ function createInitialState(missionId: string): InvestigationState {
  *  - check-values → explain: 값 표를 열었을 때만 (사양서 18절 위험 대응)
  *  - 마지막 단계: 더 진행 불가
  */
-export function canAdvance(state: InvestigationState): { ok: boolean; reason?: string; next?: Phase } {
+export function canAdvance(
+  state: InvestigationState,
+  mission?: GraphCase,
+): { ok: boolean; reason?: string; next?: Phase } {
   const idx = PHASE_ORDER.indexOf(state.phase)
   if (idx < 0 || idx >= PHASE_ORDER.length - 1) {
     return { ok: false, reason: undefined }
+  }
+  // 목적 선택 미션은 그래프를 고르기 전에 목적과 형태를 먼저 정한다.
+  if (
+    state.phase === 'observe' &&
+    mission?.purposeOptions &&
+    mission.purposeOptions.length > 0 &&
+    (!state.selectedPurpose || !state.selectedChartType)
+  ) {
+    return {
+      ok: false,
+      reason: '먼저 목적과 그래프 형태를 골라보세요.',
+    }
   }
   // observe → check-values: 먼저 그래프를 비교하며 하나 골라야
   if (state.phase === 'observe' && !state.selectedGraphId) {
@@ -44,6 +61,24 @@ export function canAdvance(state: InvestigationState): { ok: boolean; reason?: s
     return {
       ok: false,
       reason: '값 표를 먼저 열어 확인해요. 그래프만 보고 넘어가면 안 돼요.',
+    }
+  }
+  if (state.phase === 'explain' && state.selectedEvidence.length === 0) {
+    return {
+      ok: false,
+      reason: '확인한 단서를 하나 이상 골라 근거를 남겨보세요.',
+    }
+  }
+  if (state.phase === 'explain' && (!state.note.trim() || state.note.includes('___'))) {
+    return {
+      ok: false,
+      reason: '설명 문장의 빈칸을 모두 채워 주세요.',
+    }
+  }
+  if (state.phase === 'repair' && !state.repairedAxis) {
+    return {
+      ok: false,
+      reason: '축 설정을 확인한 뒤 ‘이 설정으로 고치기’를 눌러 주세요.',
     }
   }
   return { ok: true, next: PHASE_ORDER[idx + 1] }
@@ -70,8 +105,18 @@ export function useInvestigationState(mission: GraphCase) {
   }, [])
 
   /** '차이가 더 크게 보이는 그래프' 선택 */
-  const selectGraph = useCallback((variantId: string) => {
+  const selectGraph = useCallback((variantId: GraphChoice) => {
     setState((s) => ({ ...s, selectedGraphId: variantId }))
+  }, [])
+
+  /** 목적과 추천 그래프 형태를 함께 선택한다. */
+  const selectPurpose = useCallback((purpose: InvestigationState['selectedPurpose'], chartType: InvestigationState['selectedChartType']) => {
+    setState((s) => ({ ...s, selectedPurpose: purpose, selectedChartType: chartType }))
+  }, [])
+
+  /** 목적을 고른 뒤 그래프 형태를 바꿔 비교할 수 있게 한다. */
+  const selectChartType = useCallback((chartType: NonNullable<InvestigationState['selectedChartType']>) => {
+    setState((s) => ({ ...s, selectedChartType: chartType }))
   }, [])
 
   /** 근거 단서 토글 */
@@ -100,7 +145,7 @@ export function useInvestigationState(mission: GraphCase) {
    * 반환값은 실제 진행 결과 (React 18 배치에서도 정확).
    */
   const nextPhase = useCallback((): { ok: boolean; reason?: string } => {
-    const decision = canAdvance(stateRef.current)
+    const decision = canAdvance(stateRef.current, mission)
     if (decision.ok && decision.next) {
       setState((s) => ({ ...s, phase: decision.next! }))
     }
@@ -118,6 +163,8 @@ export function useInvestigationState(mission: GraphCase) {
     setPhase,
     markValueTableOpened,
     selectGraph,
+    selectPurpose,
+    selectChartType,
     toggleEvidence,
     setRepairedAxis,
     setNote,

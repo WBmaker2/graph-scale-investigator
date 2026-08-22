@@ -83,7 +83,7 @@ export function getEvidenceFeedback(
  */
 export function getZeroStartGuidance(caseData: GraphCase): string | null {
   if (caseData.chartType === 'line') {
-    return '선그래프는 변화를 살펴는 목적에 따라 확대 그래프가 도움이 될 수 있어요. 단, 전체 범위 그래프도 함께 보면 좋아요.'
+    return '선그래프는 변화를 살펴보는 목적에 따라 확대 그래프가 도움이 될 수 있어요. 단, 전체 범위 그래프도 함께 보면 좋아요.'
   }
   if (caseData.chartType === 'bar') {
     return '막대그래프는 양을 비교할 때 0에서 시작하면 공정하게 보여요.'

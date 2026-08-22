@@ -1,0 +1,160 @@
+/* ---- 모바일: 세로 흐름 (사양서 11.2절) ---- */
+@media (max-width: 640px) {
+  .gi-repair-grid {
+    grid-template-columns: 1fr;
+  }
+  .gi-compare-grid {
+    grid-template-columns: 1fr;
+  }
+  .gi-mission {
+    padding: 12px 14px 96px;
+  }
+  .gi-start {
+    padding: 20px 14px 64px;
+  }
+  .gi-start-header {
+    padding: 32px 8px 24px;
+  }
+  .gi-start-visual {
+    grid-template-columns: 1fr;
+  }
+  /* 모바일: 단계 표시기 가로 스크롤 (5개가 한 줄에 안 들어갈 때 잘림 방지) */
+  .gi-phase-indicator {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    /* 스크롤바 숨김 */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    margin-inline: -14px;
+    padding-inline: 14px;
+    /* 오른쪽 끝에 다음 단계가 더 있다는 것을 약하게 알려 준다. */
+    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  }
+  .gi-phase-indicator::-webkit-scrollbar {
+    display: none;
+  }
+  .gi-phase-dot {
+    font-size: 0.7rem;
+    padding: 5px 9px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .gi-purpose-options,
+  .gi-chart-type-options {
+    grid-template-columns: 1fr;
+  }
+  .gi-chart-tie-btn {
+    width: 100%;
+  }
+  .gi-sentence-fill {
+    overflow-wrap: anywhere;
+  }
+  .gi-blank-input {
+    width: min(100%, 16rem) !important;
+  }
+  .gi-result-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .gi-evidence-panel,
+  .gi-repair-panel {
+    padding: 18px;
+  }
+  .gi-result-card {
+    padding: 22px;
+  }
+
+  /* 모바일: 단계 네비를 하단 sticky로 고정 (엄지 도달성 - 스크린샷 개선점) */
+  .gi-phase-nav-sticky {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    margin: 24px -14px 0;
+    padding: 14px 16px;
+    /* padding이 safe-area를 포함하도록 */
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--gi-border);
+    box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
+  }
+}
+
+/* 진입 애니메이션 — 미션 카드, 차트가 부드럽게 나타남 (transform/opacity만 사용) */
+@keyframes gi-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gi-mission-card,
+.gi-chart-figure,
+.gi-evidence-panel,
+.gi-repair-panel,
+.gi-result-card {
+  animation: gi-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---- 필수 액션 아우라 강조 (학생 안내) ----
+   게이트 통과 조건이 남은 버튼에 gi-pulse 클래스 부여.
+   box-shadow 색상/크기를 부드럽게 순환하며 "이 버튼을 누르세요" 안내.
+   transform/opacity는 건드리지 않아 레이아웃 흔들림 없음. */
+@keyframes gi-aura {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(2, 132, 199, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.18), var(--gi-shadow-md);
+  }
+}
+
+.gi-pulse {
+  animation: gi-aura 1.8s ease-in-out infinite;
+  position: relative;
+  z-index: 1;
+}
+
+/* 호버/포커스 시에는 강조를 멈춰 사용자가 인지했음을 표현 */
+.gi-pulse:hover,
+.gi-pulse:focus-visible {
+  animation: none;
+}
+
+/* 다음 단계 버튼 전용: 더 눈에 띄는 테두리 링 추가 */
+.gi-primary-btn.gi-pulse {
+  animation: gi-aura 1.8s ease-in-out infinite;
+}
+
+/* ---- 모션 줄이기 (사양서 12절) ---- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- 고대비 모드 지원 ---- */
+@media (prefers-contrast: more) {
+  :root {
+    --gi-border: var(--gi-border-strong);
+    --gi-text-muted: var(--gi-text);
+  }
+  .gi-chart-figure {
+    border-width: 2px;
+  }
+}

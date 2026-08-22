@@ -29,6 +29,22 @@ async function enterMission1ThroughObserve(user: ReturnType<typeof userEvent.set
   await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
 }
 
+async function completeExplainStep(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('checkbox', { name: /실제 값 표 확인/ }))
+  await user.click(screen.getByRole('checkbox', { name: /축이 0에서 시작하는지 확인/ }))
+  const blanks = screen.getAllByRole('textbox')
+  await user.type(blanks[0], '6개')
+  await user.type(blanks[1], '작게')
+}
+
+async function enterRepairStep(user: ReturnType<typeof userEvent.setup>) {
+  await enterMission1ThroughObserve(user)
+  await user.click(screen.getByRole('button', { name: /값 표 보기/ }))
+  await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+  await completeExplainStep(user)
+  await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+}
+
 describe('사양서 11.1절 시작 화면', () => {
   it('제목과 안내, 6개 사건 카드가 렌더링된다', () => {
     render(<GraphInvestigatorApp />)
@@ -61,7 +77,7 @@ describe('사양서 11.1절 시작 화면', () => {
 })
 
 describe('사양서 11.2절 미션 화면 - 그래프 비교', () => {
-  it('두 그래프 변형(A/B)이 모두 렌더링되고, 정직/주의 태그가 텍스트로 표시된다', () => {
+  it('두 그래프 변형(A/B)이 중립적인 이름으로 렌더링된다', () => {
     const case1 = graphCases[1] // 미션1
     const { container } = render(
       <InvestigationChart
@@ -69,14 +85,13 @@ describe('사양서 11.2절 미션 화면 - 그래프 비교', () => {
         caseData={case1}
       />,
     )
-    // 정직 변형 태그 텍스트 (사양서 12절: 색 외 텍스트로 구분) - 태그 + title에 모두 나올 수 있어 getAllByText
-    expect(screen.getAllByText(/정직하게 보임/).length).toBeGreaterThan(0)
+    expect(screen.getByText('그래프 A')).toBeInTheDocument()
     // 한 칸 값 안내
     expect(screen.getAllByText(/한 칸 = 10개/).length).toBeGreaterThan(0)
     expect(container).toBeTruthy()
   })
 
-  it('주의 변형은 "주의해서 보기"로 표시된다 (색 비의존)', () => {
+  it('주의 변형도 정답을 선노출하지 않고 그래프 B로 표시된다', () => {
     const case1 = graphCases[1]
     render(
       <InvestigationChart
@@ -84,7 +99,7 @@ describe('사양서 11.2절 미션 화면 - 그래프 비교', () => {
         caseData={case1}
       />,
     )
-    expect(screen.getAllByText(/주의해서 보기/).length).toBeGreaterThan(0)
+    expect(screen.getByText('그래프 B')).toBeInTheDocument()
   })
 
   it('SVG에 접근성 title/desc가 있다 (사양서 12절 스크린리더)', () => {
@@ -110,6 +125,28 @@ describe('사양서 11.2절 미션 화면 - 그래프 비교', () => {
       expect(svgText).toContain(String(v))
     }
   })
+
+  it('미션2는 숫자 라벨이 없어도 전체 눈금선을 렌더링한다', () => {
+    const case2 = graphCases[2]
+    const { container } = render(
+      <InvestigationChart variant={case2.variants[1]} caseData={case2} />,
+    )
+    const tickGroups = Array.from(container.querySelectorAll('.gi-chart-tick'))
+    expect(tickGroups).toHaveLength(7)
+    expect(tickGroups.map((tick) => tick.textContent?.trim())).toEqual(['0', '5', '10', '15', '', '', ''])
+  })
+
+  it('미션3 Graph B는 변환된 cm 표시값을 사용한다', () => {
+    const case3 = graphCases[3]
+    const { container } = render(
+      <InvestigationChart variant={case3.variants[1]} caseData={case3} />,
+    )
+    const svgText = container.querySelector('svg')?.textContent ?? ''
+    expect(svgText).toContain('12000')
+    expect(svgText).toContain('15000')
+    expect(svgText).toContain('18000')
+    expect(svgText).not.toMatch(/정직하게 보임|주의해서 보기/)
+  })
 })
 
 describe('observe 단계 선택 게이트 (초등학생 참여 유도)', () => {
@@ -130,7 +167,7 @@ describe('observe 단계 선택 게이트 (초등학생 참여 유도)', () => {
     // 첫 번째 그래프(A) 선택 - aria-label로 매칭
     const selectBtn = screen.getAllByRole('button', { name: /차이가 더 크게 보이는 그래프로 선택/ })[0]
     await user.click(selectBtn)
-    expect(screen.getByText(/A번 그래프를 골랐어요/)).toBeInTheDocument()
+    expect(screen.getByText(/그래프 A를 골랐어요/)).toBeInTheDocument()
   })
 })
 
@@ -161,6 +198,38 @@ describe('사양서 18절 위험 대응: 값 표 게이트', () => {
     await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
     // explain 단계: 근거 모으기
     expect(screen.getByText('근거 모으기')).toBeInTheDocument()
+  })
+})
+
+describe('미션별 선택과 설명 게이트', () => {
+  it('m2에서 동점 선택지를 제공한다', async () => {
+    const user = userEvent.setup()
+    render(<GraphInvestigatorApp />)
+    await user.click(screen.getByRole('button', { name: /사건 2\. 눈금 한 칸 실종 사건/ }))
+    expect(screen.getByRole('button', { name: /두 그래프가 같은 정도로 보여요/ })).toBeInTheDocument()
+  })
+
+  it('m5에서 목적과 그래프 형태를 먼저 선택한다', async () => {
+    const user = userEvent.setup()
+    render(<GraphInvestigatorApp />)
+    await user.click(screen.getByRole('button', { name: /사건 5\. 목적에 맞는 그래프 사건/ }))
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/목적.*그래프 형태/)
+    await user.click(screen.getByRole('radio', { name: /범주별 양 비교/ }))
+    expect(screen.getByText(/막대그래프가 잘 맞아요/)).toBeInTheDocument()
+  })
+
+  it('근거와 설명 문장을 남기지 않으면 explain 단계를 통과할 수 없다', async () => {
+    const user = userEvent.setup()
+    render(<GraphInvestigatorApp />)
+    await enterMission1ThroughObserve(user)
+    await user.click(screen.getByRole('button', { name: /값 표 보기/ }))
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/단서를 하나 이상/)
+    await user.click(screen.getByRole('checkbox', { name: /실제 값 표 확인/ }))
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/빈칸을 모두/)
   })
 })
 
@@ -197,11 +266,7 @@ describe('사양서 11.1절 축 수리 화면', () => {
   it('축 수리 패널에 시작값/끝값/눈금/단위 입력이 있다', async () => {
     const user = userEvent.setup()
     render(<GraphInvestigatorApp />)
-    await enterMission1ThroughObserve(user)
-    // repair 단계까지 진입 (observe → check-values[+값표] → explain → repair)
-    await user.click(screen.getByRole('button', { name: /값 표 보기/ }))
-    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
-    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    await enterRepairStep(user)
 
     expect(screen.getByText('공정한 그래프로 고치기')).toBeInTheDocument()
     expect(screen.getByLabelText(/시작값/)).toBeInTheDocument()
@@ -213,10 +278,7 @@ describe('사양서 11.1절 축 수리 화면', () => {
   it('0 시작 공정한 축으로 고치면 인정 피드백이 나온다', async () => {
     const user = userEvent.setup()
     render(<GraphInvestigatorApp />)
-    await enterMission1ThroughObserve(user)
-    await user.click(screen.getByRole('button', { name: /값 표 보기/ }))
-    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
-    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    await enterRepairStep(user)
 
     // 시작값을 0으로
     await user.clear(screen.getByLabelText(/시작값/))
@@ -231,12 +293,8 @@ describe('사양서 11.1절 결과 카드', () => {
   it('reflect 단계에서 수사 기록 카드가 렌더링된다', async () => {
     const user = userEvent.setup()
     render(<GraphInvestigatorApp />)
-    await enterMission1ThroughObserve(user)
-    // repair까지 진입
-    await user.click(screen.getByRole('button', { name: /값 표 보기/ }))
-    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
-    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
-    // reflect로
+    await enterRepairStep(user)
+    await user.click(screen.getByRole('button', { name: /이 설정으로 고치기/ }))
     await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
 
     expect(screen.getByText('수사 기록 카드')).toBeInTheDocument()
@@ -259,8 +317,9 @@ describe('사양서 12절 접근성', () => {
     const user = userEvent.setup()
     render(<GraphInvestigatorApp />)
     await user.click(screen.getByRole('button', { name: /사건 1\. 잘린 축 사건/ }))
-    const activeStep = screen.getByText(/1\. 그래프 관찰/)
-    expect(activeStep).toHaveAttribute('aria-current', 'step')
+    const phaseList = screen.getByRole('list', { name: '수사 단계' })
+    const activeStep = phaseList.querySelector('[aria-current="step"]')
+    expect(activeStep).toHaveTextContent('1. 그래프 관찰')
   })
 
   it('낙인 없는 문구 사용: "왜 틀렸"이 없다 (사양서 12절)', () => {

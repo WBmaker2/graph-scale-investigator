@@ -32,6 +32,26 @@ export function StartScreen({ onStart }: Props) {
           다르게 보일 수 있어요. 이 수사대에서는 그래프의 모양만 보지 않고, 실제 숫자와
           표현을 함께 확인하는 연습을 합니다.
         </p>
+        <div className="gi-start-visual" aria-label="같은 값도 축에 따라 다르게 보이는 예시">
+          <div className="gi-start-visual-copy">
+            <strong>같은 값, 다른 인상</strong>
+            <span>막대보다 먼저 축과 눈금을 살펴봐요.</span>
+          </div>
+          <svg viewBox="0 0 280 112" role="img" aria-label="축이 다른 두 막대그래프 예시">
+            <line x1="22" y1="18" x2="22" y2="88" stroke="currentColor" strokeWidth="1.5" />
+            <line x1="22" y1="88" x2="126" y2="88" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="38" y="34" width="18" height="54" rx="3" fill="var(--gi-fair-fg)" opacity=".78" />
+            <rect x="72" y="27" width="18" height="61" rx="3" fill="var(--gi-fair-fg)" opacity=".78" />
+            <rect x="106" y="20" width="18" height="68" rx="3" fill="var(--gi-fair-fg)" opacity=".78" />
+            <text x="75" y="105" textAnchor="middle">A · 0 시작</text>
+            <line x1="154" y1="54" x2="154" y2="88" stroke="currentColor" strokeWidth="1.5" />
+            <line x1="154" y1="88" x2="258" y2="88" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="170" y="45" width="18" height="43" rx="3" fill="var(--gi-watch-fg)" opacity=".78" />
+            <rect x="204" y="35" width="18" height="53" rx="3" fill="var(--gi-watch-fg)" opacity=".78" />
+            <rect x="238" y="25" width="18" height="63" rx="3" fill="var(--gi-watch-fg)" opacity=".78" />
+            <text x="206" y="105" textAnchor="middle">B · 시작점 확인</text>
+          </svg>
+        </div>
         <ol className="gi-start-procedure">
           <li>제목과 두 축, 단위, 눈금 한 칸을 찾습니다.</li>
           <li>값 표를 열어 실제 숫자를 확인합니다.</li>
@@ -52,13 +72,14 @@ export function StartScreen({ onStart }: Props) {
             <li key={c.id}>
               <button
                 type="button"
-                className="gi-mission-card"
+                className={`gi-mission-card ${i === 0 ? 'gi-pulse' : ''}`}
                 onClick={() => onStart(i)}
               >
                 <span className="gi-mission-card-num">
                   {c.isTutorial ? '연습' : `${i}번`}
                 </span>
                 <span className="gi-mission-card-title">{c.title}</span>
+                {i === 0 && <span className="gi-mission-card-recommended">추천 시작</span>}
                 <span className="gi-mission-card-concept">{c.coreConcept}</span>
               </button>
             </li>
@@ -90,6 +111,15 @@ export function StartScreen({ onStart }: Props) {
               <li>
                 <strong>2026-07-27</strong> · 접근성: 색 외 텍스처(사선/점)로 정직/주의
                 구분, 키보드 조작·스크린리더 지원.
+              </li>
+              <li>
+                <strong>2026-08-01</strong> · 실제 사용자 관점에서 미션 안내·모바일 흐름·단계 이동을 다듬었습니다.
+              </li>
+              <li>
+                <strong>2026-08-06</strong> · 단계별 필수 액션 버튼에 `gi-pulse` 아우라 강조를 추가했습니다.
+              </li>
+              <li>
+                <strong>2026-08-22</strong> · 단위 변환·눈금선·동점 선택·목적 선택과 모바일 입력 흐름을 개선 중입니다.
               </li>
             </ul>
           </div>

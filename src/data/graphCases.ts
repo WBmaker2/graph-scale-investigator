@@ -1,6 +1,7 @@
 /**
  * 미션 데이터 (사양서 8절 MVP 미션 구성)
- * 모든 변형은 같은 values 배열을 참조하고 축 설정(axis)만 다르다 (사양서 10.1).
+ * 모든 변형은 같은 기준 원자료를 공유한다. 축 단위가 다르면 표시값은
+ * 렌더링 시 기준 단위에서 변환한다 (사양서 10.1).
  * 값은 정수 중심, 눈금 계산이 가능한 범위로 제한 (사양서 10.1).
  */
 import type { GraphCase } from '@/types'
@@ -188,6 +189,7 @@ export const graphCases: GraphCase[] = [
     fairTarget: { min: 0, max: 200, tickStep: 50, unit: 'm', label: '운동장 길이(m)' },
     acceptableRepairs: [
       { min: 0, max: 200, tickStep: 50, unit: 'm', label: '운동장 길이(m)' },
+      { min: 0, max: 20000, tickStep: 5000, unit: 'cm', label: '운동장 길이(cm)' },
     ],
     evidencePrompts: [
       { id: 'unit', label: '축 단위 확인', explanation: '그래프 B의 단위가 cm라는 것을 찾았어요.' },
@@ -219,13 +221,13 @@ export const graphCases: GraphCase[] = [
     variants: [
       {
         id: 'A',
-        displayName: '그래프 A (전체 범위)',
+        displayName: '그래프 A',
         tag: 'fair',
         axis: { min: 0, max: 50, tickStep: 10, unit: '권', label: '대출 권수(권)' },
       },
       {
         id: 'B',
-        displayName: '그래프 B (좁은 축)',
+        displayName: '그래프 B',
         tag: 'watch',
         // 사양서 5.3절: 선그래프는 작은 변화 확대를 허용하되 전체 범위와 함께 제시.
         // watch지만 "무조건 거짓"이 아님 - 확대 목적일 수 있음.
@@ -263,16 +265,36 @@ export const graphCases: GraphCase[] = [
     unit: '명',
     valueAxisLabel: '좋아하는 학생 수(명)',
     intendedPurpose: 'compare',
+    purposeOptions: [
+      {
+        id: 'compare',
+        label: '범주별 양 비교',
+        description: '메뉴별로 좋아하는 학생 수를 나란히 비교해요.',
+        chartType: 'bar',
+      },
+      {
+        id: 'trend',
+        label: '시간에 따른 변화',
+        description: '시간 순서에 따른 변화를 볼 때 알맞은 목적이에요.',
+        chartType: 'line',
+      },
+      {
+        id: 'overview',
+        label: '전체 비율 살펴보기',
+        description: '전체에서 각 메뉴가 차지하는 비율을 살펴보는 목적이에요.',
+        chartType: 'bar',
+      },
+    ],
     variants: [
       {
         id: 'A',
-        displayName: '그래프 A (막대, 0 시작)',
+        displayName: '그래프 A',
         tag: 'fair',
         axis: { min: 0, max: 20, tickStep: 5, unit: '명', label: '좋아하는 학생 수(명)' },
       },
       {
         id: 'B',
-        displayName: '그래프 B (막대, 10 시작)',
+        displayName: '그래프 B',
         tag: 'watch',
         axis: { min: 10, max: 20, tickStep: 2, unit: '명', label: '좋아하는 학생 수(명)' },
       },

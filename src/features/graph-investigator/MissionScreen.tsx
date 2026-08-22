@@ -13,6 +13,7 @@ import { ValueTable } from './ValueTable'
 import { EvidencePanel } from './EvidencePanel'
 import { AxisRepairPanel } from './AxisRepairPanel'
 import { ResultCard } from './ResultCard'
+import { PurposeChoicePanel } from './PurposeChoicePanel'
 
 type Props = {
   caseData: GraphCase
@@ -43,6 +44,8 @@ export function MissionScreen({
     state,
     markValueTableOpened,
     selectGraph,
+    selectPurpose,
+    selectChartType,
     toggleEvidence,
     setRepairedAxis,
     setNote,
@@ -55,9 +58,15 @@ export function MissionScreen({
   const [gateMsg, setGateMsg] = useState<string | null>(null)
   const phaseRef = useRef<HTMLOListElement>(null)
 
-  // 단계가 바뀌면 단계 표시기로 부드럽게 스크롤 (prefers-reduced-motion 존중은 브라우저가 처리)
+  // 단계가 바뀌면 현재 단계가 보이도록 이동한다. 모션 줄이기 설정에서는 즉시 이동한다.
   useEffect(() => {
-    phaseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const activeStep = phaseRef.current?.querySelector<HTMLElement>('[aria-current="step"]')
+    activeStep?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'nearest',
+    })
   }, [state.phase])
 
   const handleNextPhase = () => {
@@ -84,10 +93,19 @@ export function MissionScreen({
   const isLastPhase = state.phase === 'reflect'
 
   // 필수 액션이 남았는지 (강조 애니메이션 대상). 학생에게 "지금 이걸 하세요" 안내.
+  const needsPurposeChoice =
+    state.phase === 'observe' &&
+    Boolean(caseData.purposeOptions?.length) &&
+    (!state.selectedPurpose || !state.selectedChartType)
   const needsSelectGraph = state.phase === 'observe' && !state.selectedGraphId
   const needsOpenValueTable = state.phase === 'check-values' && !state.valueTableOpened
+  const needsEvidence = state.phase === 'explain' && state.selectedEvidence.length === 0
+  const needsNote = state.phase === 'explain' && (!state.note.trim() || state.note.includes('___'))
+  const needsRepair = state.phase === 'repair' && !state.repairedAxis
   // "다음 단계로" 강조: 현재 단계의 필수 액션이 남았을 때
-  const needsNext = needsSelectGraph || needsOpenValueTable
+  const needsNext =
+    needsPurposeChoice || needsSelectGraph || needsOpenValueTable || needsEvidence || needsNote || needsRepair
+  const phaseNumber = Object.keys(PHASE_LABELS).indexOf(state.phase) + 1
 
   return (
     <div className="gi-mission">
@@ -104,6 +122,10 @@ export function MissionScreen({
         <h2 className="gi-mission-title">{caseData.title}</h2>
         <p className="gi-mission-story">{caseData.story}</p>
       </div>
+
+      <p className="gi-phase-summary" aria-live="polite">
+        현재 단계 {phaseNumber}/5 · {PHASE_LABELS[state.phase]}
+      </p>
 
       {/* 단계 표시기 */}
       <ol ref={phaseRef} className="gi-phase-indicator" aria-label="수사 단계">
@@ -130,6 +152,16 @@ export function MissionScreen({
       <div className="gi-phase-body">
         {(state.phase === 'observe' || state.phase === 'check-values') && (
           <>
+            {state.phase === 'observe' && caseData.purposeOptions && (
+              <PurposeChoicePanel
+                caseData={caseData}
+                selectedPurpose={state.selectedPurpose}
+                selectedChartType={state.selectedChartType}
+                onSelectPurpose={selectPurpose}
+                onSelectChartType={selectChartType}
+                highlight={needsPurposeChoice}
+              />
+            )}
             <div className="gi-tool-row" role="group" aria-label="수사 도구">
               <button
                 type="button"
@@ -146,7 +178,8 @@ export function MissionScreen({
               selectedVariantId={state.selectedGraphId}
               onSelectVariant={selectGraph}
               forceZeroStart={zeroStartTool}
-              highlightSelect={needsSelectGraph}
+              highlightSelect={needsSelectGraph && !needsPurposeChoice}
+              chartTypeOverride={state.selectedChartType}
             />
             {state.phase === 'observe' && (
               <p
@@ -154,7 +187,11 @@ export function MissionScreen({
                 aria-live="polite"
               >
                 {state.selectedGraphId ? (
-                  <>✓ {state.selectedGraphId}번 그래프를 골랐어요. 이제 실제 값을 확인하러 가요.</>
+                  state.selectedGraphId === 'tie' ? (
+                    <>✓ 두 그래프가 같은 정도로 보인다고 골랐어요. 이제 실제 값을 확인하러 가요.</>
+                  ) : (
+                    <>✓ 그래프 {state.selectedGraphId}를 골랐어요. 이제 실제 값을 확인하러 가요.</>
+                  )
                 ) : (
                   <>두 그래프를 살펴보고, 차이가 더 크게 보이는 쪽을 골라보세요.</>
                 )}
@@ -183,7 +220,11 @@ export function MissionScreen({
 
         {state.phase === 'repair' && (
           <>
-            <AxisRepairPanel caseData={caseData} onRepaired={setRepairedAxis} />
+            <AxisRepairPanel
+              caseData={caseData}
+              onRepaired={setRepairedAxis}
+              highlightApply={needsRepair}
+            />
           </>
         )}
 

@@ -30,16 +30,18 @@
 
 - **Vite + React 18 + TypeScript**
 - 차트는 **순수 SVG 직접 렌더링** (축 100% 명시적 제어 — 자동 스케일링 방지)
-- 스타일은 단일 CSS 파일
-- 테스트는 **Vitest** (61개: 단위 + 콘텐츠 + UI 흐름)
+- 스타일은 기능별 CSS 파일로 분리된 진입점
+- 테스트는 **Vitest** (현재 70개: 단위 + 콘텐츠 + UI 흐름)
 
 ## 실행
 
 ```bash
 bun install        # 의존성 설치
 bun run dev        # 개발 서버 (http://localhost:5173)
-bun run test       # 61개 테스트 실행
+bun run typecheck  # TypeScript 검사
+bun run test       # 70개 테스트 실행
 bun run build      # 프로덕션 빌드 → dist/
+bun run check      # typecheck + test + build
 bun run preview    # 빌드 결과 미리보기
 bun run deploy     # 빌드 + gh-pages 배포
 ```
@@ -52,8 +54,8 @@ bun run deploy     # 빌드 + gh-pages 배포
 src/
   data/            # 미션 데이터 + 피드백 규칙
   features/graph-investigator/   # React 컴포넌트
-  lib/             # 축 계산·검증 순수 함수 (테스트 대상)
-  styles/          # 단일 CSS
+  lib/             # 축·단위·표시값 계산·검증 순수 함수 (테스트 대상)
+  styles/          # 기능별 CSS + graph-investigator.css 진입점
 test/              # Vitest 단위/콘텐츠/UI 테스트
 ```
 

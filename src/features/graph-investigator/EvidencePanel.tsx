@@ -8,6 +8,8 @@ import { useState } from 'react'
 import type { GraphCase, InvestigationState } from '@/types'
 import { getEvidenceFeedback } from '@/data/feedbackRules'
 
+const MAX_BLANK_LENGTH = 40
+
 type Props = {
   caseData: GraphCase
   state: InvestigationState
@@ -22,17 +24,20 @@ export function EvidencePanel({ caseData, state, onToggleEvidence, onNoteChange 
   const [blanks, setBlanks] = useState<string[]>([])
 
   const handleBlankChange = (idx: number, value: string) => {
+    const nextValue = value.slice(0, MAX_BLANK_LENGTH)
     setBlanks((prev) => {
       const next = [...prev]
-      next[idx] = value
-      // 조립된 문장을 note로 저장
-      let assembled = template
-      next.forEach((b) => {
-        assembled = assembled.replace('___', b || '___')
-      })
-      onNoteChange(assembled)
+      next[idx] = nextValue
       return next
     })
+    // 조립된 문장을 note로 저장. 부모 상태 변경을 자식 state updater 안에서 호출하지 않는다.
+    const next = [...blanks]
+    next[idx] = nextValue
+    let assembled = template
+    next.forEach((b) => {
+      assembled = assembled.replace('___', b || '___')
+    })
+    onNoteChange(assembled)
   }
 
   const handleTemplateChange = (idx: number) => {
@@ -126,11 +131,15 @@ export function EvidencePanel({ caseData, state, onToggleEvidence, onNoteChange 
                   name={`blank-${selectedTemplate}-${i}`}
                   autoComplete="off"
                   spellCheck={false}
+                  maxLength={MAX_BLANK_LENGTH}
                   value={blanks[i] ?? ''}
                   onChange={(e) => handleBlankChange(i, e.target.value)}
                   placeholder="여기에 써요…"
                   aria-label={`빈칸 ${i + 1}`}
-                  style={{ width: `${Math.max(60, (blanks[i]?.length ?? 4) * 12 + 40)}px` }}
+                  style={{
+                    width: `${Math.min(260, Math.max(90, (blanks[i]?.length ?? 4) * 12 + 40))}px`,
+                    maxWidth: '100%',
+                  }}
                 />
               )}
             </span>

@@ -7,20 +7,22 @@
 import { useState, useMemo } from 'react'
 import type { GraphCase, AxisConfig, GraphVariant } from '@/types'
 import { assessRepair } from '@/lib/graphValidation'
+import { getAxisLabelForUnit } from '@/lib/graphValues'
 import { InvestigationChart } from './InvestigationChart'
 
 type Props = {
   caseData: GraphCase
   onRepaired: (axis: AxisConfig) => void
+  highlightApply?: boolean
 }
 
-export function AxisRepairPanel({ caseData, onRepaired }: Props) {
+export function AxisRepairPanel({ caseData, onRepaired, highlightApply = false }: Props) {
   // 입력 시작값은 watch 변형의 설정에서 가져와 학생이 고치게
   const watchVariant = caseData.variants.find((v) => v.tag === 'watch') ?? caseData.variants[0]
   const [min, setMin] = useState(String(watchVariant.axis.min))
   const [max, setMax] = useState(String(watchVariant.axis.max))
   const [tickStep, setTickStep] = useState(String(watchVariant.axis.tickStep))
-  const [unit, setUnit] = useState(caseData.unit)
+  const [unit, setUnit] = useState(watchVariant.axis.unit)
   const [submitted, setSubmitted] = useState(false)
 
   const repaired: AxisConfig = useMemo(
@@ -29,7 +31,7 @@ export function AxisRepairPanel({ caseData, onRepaired }: Props) {
       max: Number(max) || 0,
       tickStep: Number(tickStep) || 1,
       unit,
-      label: caseData.valueAxisLabel,
+      label: getAxisLabelForUnit(caseData, unit),
     }),
     [min, max, tickStep, unit, caseData.valueAxisLabel],
   )
@@ -127,7 +129,11 @@ export function AxisRepairPanel({ caseData, onRepaired }: Props) {
             </select>
           </label>
 
-          <button type="button" className="gi-primary-btn" onClick={handleApply}>
+          <button
+            type="button"
+            className={`gi-primary-btn ${highlightApply && !submitted ? 'gi-pulse' : ''}`}
+            onClick={handleApply}
+          >
             이 설정으로 고치기
           </button>
         </fieldset>

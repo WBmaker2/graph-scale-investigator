@@ -30,18 +30,32 @@ export function validateAxisConfig(axis: AxisConfig): { ok: true } | { ok: false
   if (axis.max <= axis.min) {
     return { ok: false, reason: `축 끝값은 시작값보다 커야 합니다. (시작 ${axis.min}, 끝 ${axis.max})` }
   }
+  if (axis.labeledTicks && axis.labeledTicks.length > 0) {
+    const unique = new Set(axis.labeledTicks.map((tick) => Math.round(tick * 1e9) / 1e9))
+    if (unique.size !== axis.labeledTicks.length) {
+      return { ok: false, reason: '표시할 눈금 라벨에 중복 값이 있습니다.' }
+    }
+    for (const tick of axis.labeledTicks) {
+      if (tick < axis.min || tick > axis.max) {
+        return { ok: false, reason: `눈금 라벨 ${tick}이 축 범위를 벗어났습니다.` }
+      }
+      const stepsFromMin = (tick - axis.min) / axis.tickStep
+      if (Math.abs(stepsFromMin - Math.round(stepsFromMin)) > 1e-6) {
+        return {
+          ok: false,
+          reason: `눈금 라벨 ${tick}이 눈금 간격 ${axis.tickStep}에 맞지 않습니다.`,
+        }
+      }
+    }
+  }
   return { ok: true }
 }
 
-/** 축의 표시할 눈금값 배열을 만든다. labeledTicks가 있으면 그것을, 없으면 tickStep 간격 사용. */
+/** 축에 실제로 그릴 전체 눈금값 배열을 만든다. 라벨이 생략되어도 눈금선은 유지한다. */
 export function getTickValues(axis: AxisConfig): number[] {
   const check = validateAxisConfig(axis)
   if (!check.ok) {
     throw new Error(check.reason)
-  }
-  if (axis.labeledTicks && axis.labeledTicks.length > 0) {
-    // 미션2 변형: 표시 위치가 따로 주어진 경우
-    return [...axis.labeledTicks].sort((a, b) => a - b)
   }
   const ticks: number[] = []
   let current = axis.min
@@ -52,6 +66,13 @@ export function getTickValues(axis: AxisConfig): number[] {
     current += axis.tickStep
   }
   return ticks
+}
+
+/** 실제 눈금 중 숫자 라벨을 표시할 위치만 반환한다. */
+export function getLabeledTickValues(axis: AxisConfig): number[] {
+  const ticks = getTickValues(axis)
+  if (!axis.labeledTicks || axis.labeledTicks.length === 0) return ticks
+  return [...axis.labeledTicks].sort((a, b) => a - b)
 }
 
 /**
@@ -90,7 +111,10 @@ export function startsAtZero(axis: AxisConfig): boolean {
  * labeledTicks가 있으면 인접 눈금 차이가 모두 같은지 확인한다.
  */
 export function hasRegularTicks(axis: AxisConfig): boolean {
-  const ticks = getTickValues(axis)
+  // 실제 눈금은 tickStep으로 일정하고, 생략된 숫자 라벨의 간격은 별도로 확인한다.
+  const ticks = axis.labeledTicks && axis.labeledTicks.length > 0
+    ? getLabeledTickValues(axis)
+    : getTickValues(axis)
   if (ticks.length < 2) return true
   if (axis.labeledTicks) {
     // 표시된 눈금들 사이 간격 검사
@@ -170,9 +194,10 @@ export function pickMoreEmphasized(
   values: number[],
   a: AxisConfig,
   b: AxisConfig,
+  bValues: number[] = values,
 ): { id: 'a' | 'b' | 'tie'; aScore: number; bScore: number } {
   const ia = computeImpression(values, a)
-  const ib = computeImpression(values, b)
+  const ib = computeImpression(bValues, b)
   const diff = Math.abs(ia.emphasisScore - ib.emphasisScore)
   if (diff < 1e-6) return { id: 'tie', aScore: ia.emphasisScore, bScore: ib.emphasisScore }
   return ia.emphasisScore > ib.emphasisScore

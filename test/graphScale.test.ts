@@ -6,6 +6,7 @@ import {
   getTickValue,
   validateAxisConfig,
   getTickValues,
+  getLabeledTickValues,
   valueToRatio,
   valueToPixel,
   startsAtZero,
@@ -57,7 +58,7 @@ describe('getTickValues', () => {
     expect(getTickValues(axis)).toEqual([0, 10, 20, 30, 40, 50, 60])
   })
 
-  it('labeledTicks가 있으면 그것을 정렬해 반환한다 (미션2 중간눈금 변형)', () => {
+  it('labeledTicks가 있어도 실제 눈금 전체를 반환한다 (미션2 중간눈금 변형)', () => {
     const axis: AxisConfig = {
       min: 0,
       max: 30,
@@ -66,7 +67,8 @@ describe('getTickValues', () => {
       label: 'x',
       labeledTicks: [0, 5, 10, 15],
     }
-    expect(getTickValues(axis)).toEqual([0, 5, 10, 15])
+    expect(getTickValues(axis)).toEqual([0, 5, 10, 15, 20, 25, 30])
+    expect(getLabeledTickValues(axis)).toEqual([0, 5, 10, 15])
   })
 })
 

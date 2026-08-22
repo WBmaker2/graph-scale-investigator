@@ -11,6 +11,7 @@ import { graphCases, getCaseById } from '@/data/graphCases'
 import { validateAllCases, assessRepair, isCorrectMoreEmphasized } from '@/lib/graphValidation'
 import { computeImpression } from '@/lib/graphScale'
 import { sameQuantity } from '@/lib/unitConvert'
+import { getDisplayValues } from '@/lib/graphValues'
 
 describe('사양서 17절 완료조건: 튜토리얼 + 5개 미션 = 6개', () => {
   it('미션이 정확히 6개 있다', () => {
@@ -93,6 +94,12 @@ describe('사양서 8절 미션별 자료 정확성', () => {
     expect(sameQuantity(180, 'm', 18000, 'cm')).toBe(true)
   })
 
+  it('미션3: 그래프 B 표시값도 cm로 변환된다', () => {
+    const c = getCaseById('m3')!
+    expect(getDisplayValues(c, c.variants[0]).values).toEqual([120, 150, 180])
+    expect(getDisplayValues(c, c.variants[1]).values).toEqual([12000, 15000, 18000])
+  })
+
   it('미션4: 도서 대출 40,42,44,46 / A 전체범위, B 좁은축', () => {
     const c = getCaseById('m4')!
     expect(c.values).toEqual([40, 42, 44, 46])
@@ -132,6 +139,11 @@ describe('사양서 미션1·4: 인상과 실제 차이 분리', () => {
     // B(잘린 축)를 고르면 정답
     expect(isCorrectMoreEmphasized(c, 'B')).toBe(true)
     expect(isCorrectMoreEmphasized(c, 'A')).toBe(false)
+  })
+
+  it('미션2와 미션3은 단위·축 범위를 함께 보면 동점으로 판단한다', () => {
+    expect(isCorrectMoreEmphasized(getCaseById('m2')!, 'tie')).toBe(true)
+    expect(isCorrectMoreEmphasized(getCaseById('m3')!, 'tie')).toBe(true)
   })
 })
 

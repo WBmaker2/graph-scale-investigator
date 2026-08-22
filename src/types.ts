@@ -26,6 +26,17 @@ export type AxisConfig = {
 export type ChartType = 'bar' | 'line'
 export type IntendedPurpose = 'compare' | 'trend' | 'overview'
 
+/** 학생이 미션에서 고르는 자료 표현 목적과 추천 그래프 형태. */
+export type PurposeOption = {
+  id: IntendedPurpose
+  label: string
+  description: string
+  chartType: ChartType
+}
+
+/** 두 그래프 비교에서 선택할 수 있는 값. m2처럼 동점도 허용한다. */
+export type GraphChoice = string | 'tie'
+
 /**
  * 한 그래프 표현 변형.
  * misleadingVariant/fairVariants 모두 같은 values를 참조하고 축 설정만 다르다.
@@ -71,6 +82,8 @@ export type GraphCase = {
   valueAxisLabel: string
   /** 이 미션의 그래프 목적(사양서 8절 핵심 개념) */
   intendedPurpose: IntendedPurpose
+  /** 목적에 맞는 그래프 선택이 필요한 미션에서 사용하는 선택지 */
+  purposeOptions?: PurposeOption[]
   /** 비교 대상이 되는 그래프 변형들. 보통 2개. */
   variants: GraphVariant[]
   /** 학생이 수리 패널에서 만들어야 하는 '공정한 축' 설정 */
@@ -94,8 +107,12 @@ export type Phase = 'observe' | 'check-values' | 'explain' | 'repair' | 'reflect
 export type InvestigationState = {
   missionId: string
   phase: Phase
-  /** 학생이 '차이가 더 크게 보이는 그래프'로 선택한 변형 id */
-  selectedGraphId?: string
+  /** 학생이 '차이가 더 크게 보이는 그래프'로 선택한 변형 id 또는 동점 */
+  selectedGraphId?: GraphChoice
+  /** 목적 선택 미션에서 학생이 고른 목적 */
+  selectedPurpose?: IntendedPurpose
+  /** 목적 선택 미션에서 학생이 고른 그래프 형태 */
+  selectedChartType?: ChartType
   /** 값 표를 확인했는지 (다음 단계 진입 조건 - 사양서 18절 위험 대응) */
   valueTableOpened: boolean
   /** 학생이 선택한 근거 id 들 */

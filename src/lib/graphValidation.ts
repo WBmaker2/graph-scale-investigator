@@ -2,8 +2,9 @@
  * 콘텐츠 검수 순수 함수 (사양서 10.2절 검수표, 16.2절 콘텐츠 검증).
  * 미션 데이터가 교육적으로 일관되는지 기계적으로 점검한다.
  */
-import type { GraphCase, AxisConfig } from '@/types'
-import { computeImpression, validateAxisConfig, getTickValues } from './graphScale'
+import type { GraphCase, AxisConfig, GraphChoice } from '@/types'
+import { validateAxisConfig, getTickValues, pickMoreEmphasized } from './graphScale'
+import { getDisplayValues, getValuesForAxis } from './graphValues'
 
 export type ValidationIssue = {
   /** 사양서 10.2절 검수 항목 */
@@ -29,7 +30,8 @@ export function validateGraphCase(caseData: GraphCase): ValidationIssue[] {
 
   // 검수 1. 합계·최대·최소: 그래프와 원자료 값 일치
   for (const variant of caseData.variants) {
-    if (!axisCoversValues(variant.axis, caseData.values)) {
+    const displayValues = getDisplayValues(caseData, variant).values
+    if (!axisCoversValues(variant.axis, displayValues)) {
       issues.push({
         check: 'values',
         where: `${where} / ${variant.displayName}`,
@@ -152,7 +154,7 @@ export function assessRepair(
   }
 
   // 모든 값 포함
-  if (!axisCoversValues(repaired, caseData.values)) {
+  if (!axisCoversValues(repaired, getValuesForAxis(caseData, repaired))) {
     reasons.push('축 범위가 모든 값을 감싸지 못합니다.')
   }
 
@@ -167,7 +169,9 @@ export function assessRepair(
     const match = caseData.acceptableRepairs.some((opt) =>
       Math.abs(opt.min - repaired.min) < 1e-6 &&
       Math.abs(opt.max - repaired.max) < 1e-6 &&
-      Math.abs(opt.tickStep - repaired.tickStep) < 1e-6,
+      Math.abs(opt.tickStep - repaired.tickStep) < 1e-6 &&
+      opt.unit === repaired.unit &&
+      opt.label === repaired.label,
     )
     if (match) {
       return {
@@ -194,12 +198,16 @@ export function assessRepair(
  */
 export function isCorrectMoreEmphasized(
   caseData: GraphCase,
-  selectedVariantId: string,
+  selectedVariantId: GraphChoice,
 ): boolean {
   if (caseData.variants.length < 2) return true
   const [a, b] = caseData.variants
-  const impA = computeImpression(caseData.values, a.axis)
-  const impB = computeImpression(caseData.values, b.axis)
-  const expected = impA.emphasisScore >= impB.emphasisScore ? a.id : b.id
+  const result = pickMoreEmphasized(
+    getDisplayValues(caseData, a).values,
+    a.axis,
+    b.axis,
+    getDisplayValues(caseData, b).values,
+  )
+  const expected: GraphChoice = result.id === 'tie' ? 'tie' : result.id === 'a' ? a.id : b.id
   return expected === selectedVariantId
 }
