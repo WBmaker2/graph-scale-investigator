@@ -12,7 +12,7 @@ import { InvestigationChart } from './InvestigationChart'
 
 type Props = {
   caseData: GraphCase
-  onRepaired: (axis: AxisConfig) => void
+  onRepaired: (axis?: AxisConfig) => void
   highlightApply?: boolean
 }
 
@@ -42,8 +42,15 @@ export function AxisRepairPanel({ caseData, onRepaired, highlightApply = false }
   )
 
   const handleApply = () => {
+    const result = assessRepair(repaired, caseData)
     setSubmitted(true)
-    onRepaired(repaired)
+    onRepaired(result.accepted ? repaired : undefined)
+  }
+
+  const handleEdit = (setter: (value: string) => void, value: string) => {
+    setter(value)
+    setSubmitted(false)
+    onRepaired(undefined)
   }
 
   const previewVariant: GraphVariant = {
@@ -74,10 +81,7 @@ export function AxisRepairPanel({ caseData, onRepaired, highlightApply = false }
               autoComplete="off"
               className="gi-field-input"
               value={min}
-              onChange={(e) => {
-                setMin(e.target.value)
-                setSubmitted(false)
-              }}
+              onChange={(e) => handleEdit(setMin, e.target.value)}
               inputMode="numeric"
             />
           </label>
@@ -89,10 +93,7 @@ export function AxisRepairPanel({ caseData, onRepaired, highlightApply = false }
               autoComplete="off"
               className="gi-field-input"
               value={max}
-              onChange={(e) => {
-                setMax(e.target.value)
-                setSubmitted(false)
-              }}
+              onChange={(e) => handleEdit(setMax, e.target.value)}
               inputMode="numeric"
             />
           </label>
@@ -104,10 +105,7 @@ export function AxisRepairPanel({ caseData, onRepaired, highlightApply = false }
               autoComplete="off"
               className="gi-field-input"
               value={tickStep}
-              onChange={(e) => {
-                setTickStep(e.target.value)
-                setSubmitted(false)
-              }}
+              onChange={(e) => handleEdit(setTickStep, e.target.value)}
               inputMode="numeric"
               min="1"
             />
@@ -118,10 +116,7 @@ export function AxisRepairPanel({ caseData, onRepaired, highlightApply = false }
               className="gi-field-input"
               autoComplete="off"
               value={unit}
-              onChange={(e) => {
-                setUnit(e.target.value)
-                setSubmitted(false)
-              }}
+              onChange={(e) => handleEdit(setUnit, e.target.value)}
             >
               <option value={caseData.unit}>{caseData.unit}</option>
               {/* 미션3 단위 변환 옵션 */}

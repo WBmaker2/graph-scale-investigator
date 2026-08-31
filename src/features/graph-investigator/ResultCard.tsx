@@ -19,11 +19,13 @@ type Props = {
 export function ResultCard({ caseData, state, onPrev, onNext, isLast }: Props) {
   const [copied, setCopied] = useState(false)
   const [showTextFallback, setShowTextFallback] = useState(false)
-  const selectedGraphLabel = state.selectedGraphId === 'tie'
+  const graphLabel = (choice: string | undefined) => choice === 'tie'
     ? '두 그래프가 같은 정도로 보임'
-    : state.selectedGraphId
-      ? `그래프 ${state.selectedGraphId}`
+    : choice
+      ? `그래프 ${choice}`
       : '없음'
+  const initialGraphLabel = graphLabel(state.initialGraphChoice)
+  const finalGraphLabel = graphLabel(state.selectedGraphId)
   const selectedPurposeLabel = state.selectedPurpose
     ? caseData.purposeOptions?.find((option) => option.id === state.selectedPurpose)?.label ?? state.selectedPurpose
     : undefined
@@ -32,7 +34,8 @@ export function ResultCard({ caseData, state, onPrev, onNext, isLast }: Props) {
     `[수사 기록] ${caseData.title}`,
     `핵심 개념: ${caseData.coreConcept}`,
     summarizeEvidence(state, caseData),
-    `그래프 인상 선택: ${selectedGraphLabel}`,
+    `처음 예상: ${initialGraphLabel}`,
+    `값 확인 뒤 판단: ${finalGraphLabel}`,
     ...(selectedPurposeLabel ? [`선택한 목적: ${selectedPurposeLabel}`] : []),
     state.repairedAxis
       ? `고친 축: ${state.repairedAxis.min}~${state.repairedAxis.max}, 한 칸 ${state.repairedAxis.tickStep}${state.repairedAxis.unit}`
@@ -59,7 +62,7 @@ export function ResultCard({ caseData, state, onPrev, onNext, isLast }: Props) {
         수사 기록 카드
       </h3>
       <p className="gi-result-cheer">
-        수사를 마쳤어요! 그래프의 모양만 보지 않고 단서를 찾은 점이 훌륭합니다.
+        수사를 마쳤어요! 처음 예상과 값을 확인한 뒤의 판단을 비교해 보세요.
       </p>
 
       <div className="gi-result-body">
@@ -81,8 +84,12 @@ export function ResultCard({ caseData, state, onPrev, onNext, isLast }: Props) {
           </span>
         </div>
         <div className="gi-result-row">
-          <span className="gi-result-label">그래프 인상 선택</span>
-          <span className="gi-result-value">{selectedGraphLabel}</span>
+          <span className="gi-result-label">처음 예상</span>
+          <span className="gi-result-value">{initialGraphLabel}</span>
+        </div>
+        <div className="gi-result-row">
+          <span className="gi-result-label">값 확인 뒤 판단</span>
+          <span className="gi-result-value">{finalGraphLabel}</span>
         </div>
         {selectedPurposeLabel && (
           <div className="gi-result-row">

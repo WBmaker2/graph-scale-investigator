@@ -41,6 +41,19 @@
   text-wrap: pretty;
 }
 
+.gi-start-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.gi-start-cta-meta {
+  font-size: 0.78em;
+  font-weight: 600;
+  opacity: 0.82;
+}
+
 .gi-start-intro {
   background: var(--gi-surface);
   border: 1px solid var(--gi-border);

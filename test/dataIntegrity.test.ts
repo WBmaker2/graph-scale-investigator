@@ -154,16 +154,21 @@ describe('사양서 9절: 수리 판정 (정답 하나가 아님)', () => {
     expect(r.accepted).toBe(true)
   })
 
-  it('미션4(선그래프): 0 시작이 아니어도 값 다 담으면 인정 (사양서 5.3절)', () => {
+  it('미션1: 기존 과장 축을 그대로 제출하면 거부', () => {
+    const c = getCaseById('m1')!
+    const r = assessRepair(c.variants[1].axis, c)
+    expect(r.accepted).toBe(false)
+    expect(r.reasons.join(' ')).toMatch(/허용된 공정한 축/)
+  })
+
+  it('허용 수리안이 있는 미션은 목록 밖의 축을 승인하지 않는다', () => {
     const c = getCaseById('m4')!
-    // 0 시작이 아닌 전체 범위여도 선그래프는 허용
     const r = assessRepair(
       { min: 30, max: 50, tickStep: 5, unit: '권', label: '대출 권수(권)' },
       c,
     )
-    expect(r.accepted).toBe(true)
-    // 0 시작 강제 안내가 없어야 (선그래프)
-    expect(r.hint).toBeUndefined()
+    expect(r.accepted).toBe(false)
+    expect(r.hint).toMatch(/허용|다시 살펴봐요/)
   })
 
   it('미션1(막대): 0 시작이 아닌 수리는 안내를 준다 (강제 아님)', () => {
@@ -189,6 +194,15 @@ describe('사양서 9.2절: 설명 문장 틀 존재', () => {
       const hasBlank = c.sentenceTemplates.some((t) => t.includes('___'))
       expect(hasBlank).toBe(true)
     }
+  })
+
+  it('차이 설명 문장 틀이 자연스러운 두 문장으로 되어 있다', () => {
+    for (const c of graphCases) {
+      for (const template of c.sentenceTemplates) {
+        expect(template).not.toContain('___처럼')
+      }
+    }
+    expect(getCaseById('m1')?.sentenceTemplates[0]).toContain('그래프에서는 차이가 ___ 보입니다.')
   })
 })
 

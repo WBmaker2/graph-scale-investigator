@@ -15,13 +15,25 @@ type Props = {
   state: InvestigationState
   onToggleEvidence: (id: string) => void
   onNoteChange: (note: string) => void
+  highlightEvidence?: boolean
+  highlightNote?: boolean
 }
 
-export function EvidencePanel({ caseData, state, onToggleEvidence, onNoteChange }: Props) {
+export function EvidencePanel({
+  caseData,
+  state,
+  onToggleEvidence,
+  onNoteChange,
+  highlightEvidence = false,
+  highlightNote = false,
+}: Props) {
   const [selectedTemplate, setSelectedTemplate] = useState(0)
   const template = caseData.sentenceTemplates[selectedTemplate] ?? ''
   const blankCount = (template.match(/___/g) ?? []).length
   const [blanks, setBlanks] = useState<string[]>([])
+  const firstIncompleteBlankIndex = Array.from({ length: blankCount }, (_, index) => index).find(
+    (index) => !(blanks[index]?.trim()),
+  )
 
   const handleBlankChange = (idx: number, value: string) => {
     const nextValue = value.slice(0, MAX_BLANK_LENGTH)
@@ -58,11 +70,11 @@ export function EvidencePanel({ caseData, state, onToggleEvidence, onNoteChange 
       </p>
 
       <ul className="gi-evidence-list" role="group" aria-label="근거 단서 선택">
-        {caseData.evidencePrompts.map((ev) => {
+        {caseData.evidencePrompts.map((ev, index) => {
           const checked = state.selectedEvidence.includes(ev.id)
           return (
             <li key={ev.id}>
-              <label className={`gi-evidence-item ${checked ? 'gi-evidence-on' : ''}`}>
+              <label className={`gi-evidence-item ${checked ? 'gi-evidence-on' : ''} ${highlightEvidence && !checked && !caseData.evidencePrompts.slice(0, index).some((item) => !state.selectedEvidence.includes(item.id)) ? 'gi-pulse' : ''}`}>
                 <input
                   type="checkbox"
                   name={`evidence-${ev.id}`}
@@ -127,14 +139,14 @@ export function EvidencePanel({ caseData, state, onToggleEvidence, onNoteChange 
               {i < arr.length - 1 && (
                 <input
                   type="text"
-                  className="gi-blank-input"
+                  className={`gi-blank-input ${highlightNote && firstIncompleteBlankIndex === i ? 'gi-pulse' : ''}`}
                   name={`blank-${selectedTemplate}-${i}`}
                   autoComplete="off"
                   spellCheck={false}
                   maxLength={MAX_BLANK_LENGTH}
                   value={blanks[i] ?? ''}
                   onChange={(e) => handleBlankChange(i, e.target.value)}
-                  placeholder="여기에 써요…"
+                  placeholder={getBlankPlaceholder(template, i)}
                   aria-label={`빈칸 ${i + 1}`}
                   style={{
                     width: `${Math.min(260, Math.max(90, (blanks[i]?.length ?? 4) * 12 + 40))}px`,
@@ -151,4 +163,23 @@ export function EvidencePanel({ caseData, state, onToggleEvidence, onNoteChange 
       </div>
     </section>
   )
+}
+
+function getBlankPlaceholder(template: string, index: number) {
+  if (template.includes('실제 값의 차이는')) {
+    return index === 0 ? '예: 6개' : '예: 크게'
+  }
+  if (template.includes('단위가')) {
+    return ['예: m', '예: cm', '예: 100', '예: 같'][index] ?? '예: 알맞게'
+  }
+  if (template.includes('한 칸은')) {
+    return ['예: 5', '예: 개', '예: 수요일', '예: 20'][index] ?? '예: 알맞게'
+  }
+  if (template.includes('이 그래프는')) {
+    return index === 0 ? '예: 범주별 양' : '예: 메뉴별 학생 수'
+  }
+  if (template.includes('나는')) {
+    return index === 0 ? '예: 시작값과 눈금' : '예: 공정하게'
+  }
+  return index === 0 ? '예: 시작값' : '예: 공정하게'
 }

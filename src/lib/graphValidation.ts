@@ -179,6 +179,13 @@ export function assessRepair(
         reasons: ['제시된 공정한 축 설정과 일치합니다.'],
       }
     }
+    return {
+      accepted: false,
+      reasons: ['아직 허용된 공정한 축 설정과 맞지 않아요.'],
+      hint: zeroStartNote
+        ? '막대그래프는 0에서 시작하면 양을 비교하기 좋아요. 시작값·끝값·눈금 간격을 다시 살펴봐요.'
+        : '값을 모두 담으면서 눈금 간격이 일정한지 다시 살펴봐요.',
+    }
   }
 
   // 일반 기준

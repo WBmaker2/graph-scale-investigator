@@ -109,6 +109,8 @@ export type InvestigationState = {
   phase: Phase
   /** 학생이 '차이가 더 크게 보이는 그래프'로 선택한 변형 id 또는 동점 */
   selectedGraphId?: GraphChoice
+  /** 값 확인 전의 첫 예상. 설명 단계에서 최종 판단과 비교해 회고한다. */
+  initialGraphChoice?: GraphChoice
   /** 목적 선택 미션에서 학생이 고른 목적 */
   selectedPurpose?: IntendedPurpose
   /** 목적 선택 미션에서 학생이 고른 그래프 형태 */

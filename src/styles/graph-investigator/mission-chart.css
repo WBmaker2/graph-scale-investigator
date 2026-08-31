@@ -303,17 +303,15 @@
 }
 
 .gi-chart-tag-fair {
-  background: var(--gi-fair-bg);
-  color: var(--gi-fair-deep);
-  /* 텍스처 표식 - 색 외 구분 (사양서 12절) */
-  border-left: 4px solid var(--gi-fair-fg);
+  background: var(--gi-surface-2);
+  color: var(--gi-text);
+  border-left: 4px solid var(--gi-border-strong);
 }
 
 .gi-chart-tag-watch {
-  background: var(--gi-watch-bg);
-  color: var(--gi-watch-deep);
-  /* 점선 테두리 - "주의" 텍스처 (사양서 12절) */
-  border-left: 4px dotted var(--gi-watch-fg);
+  background: var(--gi-surface-2);
+  color: var(--gi-text);
+  border-left: 4px solid var(--gi-border-strong);
 }
 
 .gi-chart-tag-label {

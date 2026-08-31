@@ -6,8 +6,9 @@
  *  - 모바일: 자료→그래프→근거→수정 세로 흐름 (사양서 11.2절)
  */
 import { useEffect, useRef, useState } from 'react'
-import type { GraphCase } from '@/types'
-import { useInvestigationState } from './useInvestigationState'
+import type { GraphCase, GraphChoice } from '@/types'
+import { isCorrectMoreEmphasized } from '@/lib/graphValidation'
+import { canAdvance, useInvestigationState } from './useInvestigationState'
 import { GraphComparePanel } from './GraphComparePanel'
 import { ValueTable } from './ValueTable'
 import { EvidencePanel } from './EvidencePanel'
@@ -81,6 +82,36 @@ export function MissionScreen({
     }
   }
 
+  const handleGraphSelect = (choice: Parameters<typeof selectGraph>[0]) => {
+    selectGraph(choice)
+    setGateMsg(null)
+  }
+
+  const handlePurposeSelect = (purpose: Parameters<typeof selectPurpose>[0], chartType: Parameters<typeof selectPurpose>[1]) => {
+    selectPurpose(purpose, chartType)
+    setGateMsg(null)
+  }
+
+  const handleChartTypeSelect = (chartType: Parameters<typeof selectChartType>[0]) => {
+    selectChartType(chartType)
+    setGateMsg(null)
+  }
+
+  const handleEvidenceToggle = (id: string) => {
+    toggleEvidence(id)
+    setGateMsg(null)
+  }
+
+  const handleNoteChange = (note: string) => {
+    setNote(note)
+    setGateMsg(null)
+  }
+
+  const handleRepairChange = (axis?: Parameters<typeof setRepairedAxis>[0]) => {
+    setRepairedAxis(axis)
+    setGateMsg(null)
+  }
+
   const toggleValueTable = () => {
     const next = !valueTableOpen
     setValueTableOpen(next)
@@ -97,14 +128,18 @@ export function MissionScreen({
     state.phase === 'observe' &&
     Boolean(caseData.purposeOptions?.length) &&
     (!state.selectedPurpose || !state.selectedChartType)
+  const needsPurposeCorrection =
+    state.phase === 'observe' &&
+    Boolean(caseData.purposeOptions?.length) &&
+    Boolean(state.selectedPurpose && state.selectedChartType) &&
+    (state.selectedPurpose !== caseData.intendedPurpose || state.selectedChartType !== caseData.chartType)
+  const needsPurposeAction = needsPurposeChoice || needsPurposeCorrection
   const needsSelectGraph = state.phase === 'observe' && !state.selectedGraphId
   const needsOpenValueTable = state.phase === 'check-values' && !state.valueTableOpened
   const needsEvidence = state.phase === 'explain' && state.selectedEvidence.length === 0
   const needsNote = state.phase === 'explain' && (!state.note.trim() || state.note.includes('___'))
   const needsRepair = state.phase === 'repair' && !state.repairedAxis
-  // "다음 단계로" 강조: 현재 단계의 필수 액션이 남았을 때
-  const needsNext =
-    needsPurposeChoice || needsSelectGraph || needsOpenValueTable || needsEvidence || needsNote || needsRepair
+  const advanceDecision = canAdvance(state, caseData)
   const phaseNumber = Object.keys(PHASE_LABELS).indexOf(state.phase) + 1
 
   return (
@@ -157,9 +192,9 @@ export function MissionScreen({
                 caseData={caseData}
                 selectedPurpose={state.selectedPurpose}
                 selectedChartType={state.selectedChartType}
-                onSelectPurpose={selectPurpose}
-                onSelectChartType={selectChartType}
-                highlight={needsPurposeChoice}
+                onSelectPurpose={handlePurposeSelect}
+                onSelectChartType={handleChartTypeSelect}
+                highlight={needsPurposeAction}
               />
             )}
             <div className="gi-tool-row" role="group" aria-label="수사 도구">
@@ -167,19 +202,23 @@ export function MissionScreen({
                 type="button"
                 className={`gi-tool-chip ${zeroStartTool ? 'gi-tool-chip-on' : ''}`}
                 aria-pressed={zeroStartTool}
-                onClick={() => setZeroStartTool((v) => !v)}
+                onClick={() => {
+                  setZeroStartTool((v) => !v)
+                  setGateMsg(null)
+                }}
               >
-                축 0으로 보기
+                공정한 축으로 비교
               </button>
             </div>
             <GraphComparePanel
               caseData={caseData}
               selectable={state.phase === 'observe'}
               selectedVariantId={state.selectedGraphId}
-              onSelectVariant={selectGraph}
+              onSelectVariant={handleGraphSelect}
               forceZeroStart={zeroStartTool}
-              highlightSelect={needsSelectGraph && !needsPurposeChoice}
+              highlightSelect={needsSelectGraph && !needsPurposeAction}
               chartTypeOverride={state.selectedChartType}
+              selectionMode="prediction"
             />
             {state.phase === 'observe' && (
               <p
@@ -208,12 +247,21 @@ export function MissionScreen({
 
         {state.phase === 'explain' && (
           <>
-            <GraphComparePanel caseData={caseData} />
+            <GraphComparePanel
+              caseData={caseData}
+              selectable
+              selectedVariantId={state.selectedGraphId}
+              onSelectVariant={handleGraphSelect}
+              highlightSelect={!isCorrectFinalChoice(caseData, state.selectedGraphId)}
+              selectionMode="final"
+            />
             <EvidencePanel
               caseData={caseData}
               state={state}
-              onToggleEvidence={toggleEvidence}
-              onNoteChange={setNote}
+              onToggleEvidence={handleEvidenceToggle}
+              onNoteChange={handleNoteChange}
+              highlightEvidence={needsEvidence}
+              highlightNote={needsNote && !needsEvidence}
             />
           </>
         )}
@@ -222,7 +270,7 @@ export function MissionScreen({
           <>
             <AxisRepairPanel
               caseData={caseData}
-              onRepaired={setRepairedAxis}
+              onRepaired={handleRepairChange}
               highlightApply={needsRepair}
             />
           </>
@@ -252,7 +300,7 @@ export function MissionScreen({
           </button>
           <button
             type="button"
-            className={`gi-primary-btn ${needsNext ? 'gi-pulse' : ''}`}
+            className={`gi-primary-btn ${advanceDecision.ok ? 'gi-pulse' : ''}`}
             onClick={handleNextPhase}
           >
             다음 단계로 →
@@ -261,4 +309,8 @@ export function MissionScreen({
       )}
     </div>
   )
+}
+
+function isCorrectFinalChoice(caseData: GraphCase, selectedGraphId: GraphChoice | undefined) {
+  return selectedGraphId !== undefined && isCorrectMoreEmphasized(caseData, selectedGraphId)
 }

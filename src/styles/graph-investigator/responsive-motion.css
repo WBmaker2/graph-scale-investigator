@@ -146,6 +146,14 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  .gi-pulse,
+  .gi-primary-btn.gi-pulse {
+    animation: none !important;
+    box-shadow: 0 0 0 3px var(--gi-accent), var(--gi-shadow-sm) !important;
+    outline: 2px solid var(--gi-accent);
+    outline-offset: 2px;
+  }
 }
 
 /* ---- 고대비 모드 지원 ---- */

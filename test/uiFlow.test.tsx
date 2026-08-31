@@ -9,10 +9,12 @@
 /// <reference types="@testing-library/jest-dom" />
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GraphInvestigatorApp } from '@/features/graph-investigator/GraphInvestigatorApp'
 import { InvestigationChart } from '@/features/graph-investigator/InvestigationChart'
+import { GraphComparePanel } from '@/features/graph-investigator/GraphComparePanel'
+import { EvidencePanel } from '@/features/graph-investigator/EvidencePanel'
 import { graphCases } from '@/data/graphCases'
 
 /**
@@ -30,6 +32,8 @@ async function enterMission1ThroughObserve(user: ReturnType<typeof userEvent.set
 }
 
 async function completeExplainStep(user: ReturnType<typeof userEvent.setup>) {
+  // 첫 예상(A)을 값 확인 뒤 정답(B)으로 고치는 최종 판단 흐름
+  await user.click(screen.getByRole('button', { name: /그래프 B를 차이가 더 크게 보이는 그래프로 선택/ }))
   await user.click(screen.getByRole('checkbox', { name: /실제 값 표 확인/ }))
   await user.click(screen.getByRole('checkbox', { name: /축이 0에서 시작하는지 확인/ }))
   const blanks = screen.getAllByRole('textbox')
@@ -64,6 +68,7 @@ describe('사양서 11.1절 시작 화면', () => {
     await user.click(btn)
     expect(btn).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText(/최초 MVP 공개/)).toBeInTheDocument()
+    expect(screen.getByText(/2026-08-31/)).toBeInTheDocument()
   })
 
   it('사건 1을 누르면 미션 화면으로 진입한다', async () => {
@@ -77,6 +82,12 @@ describe('사양서 11.1절 시작 화면', () => {
 })
 
 describe('사양서 11.2절 미션 화면 - 그래프 비교', () => {
+  it('공정한 축 도구가 fairTarget 전체를 적용한다', () => {
+    const case1 = graphCases[1]
+    render(<GraphComparePanel caseData={case1} forceZeroStart />)
+    expect(screen.getAllByLabelText(/그래프 B:.*세로축 0부터 60까지, 한 칸 10개/).length).toBeGreaterThan(0)
+  })
+
   it('두 그래프 변형(A/B)이 중립적인 이름으로 렌더링된다', () => {
     const case1 = graphCases[1] // 미션1
     const { container } = render(
@@ -146,6 +157,77 @@ describe('사양서 11.2절 미션 화면 - 그래프 비교', () => {
     expect(svgText).toContain('15000')
     expect(svgText).toContain('18000')
     expect(svgText).not.toMatch(/정직하게 보임|주의해서 보기/)
+  })
+
+  it('fair/watch 선그래프의 stroke-dasharray가 동일하다', () => {
+    const case4 = graphCases[4]
+    const { container } = render(
+      <>
+        <InvestigationChart variant={case4.variants[0]} caseData={case4} />
+        <InvestigationChart variant={case4.variants[1]} caseData={case4} />
+      </>,
+    )
+    const lines = Array.from(container.querySelectorAll('polyline'))
+    expect(lines).toHaveLength(2)
+    expect(lines[0].getAttribute('stroke-dasharray')).toBe(lines[1].getAttribute('stroke-dasharray'))
+  })
+
+  it('prediction 모드는 선택 정오를 숨기고 모든 선택에 중립 피드백을 표시한다', () => {
+    const case1 = graphCases[1]
+    const { rerender } = render(
+      <GraphComparePanel
+        caseData={case1}
+        selectable
+        selectedVariantId="A"
+        selectionMode="prediction"
+      />,
+    )
+    const neutral = '첫 예상으로 기록했어요. 다음 단계에서 값 표를 확인한 뒤 판단을 다시 살펴봅니다.'
+    expect(screen.getByText(neutral)).toBeInTheDocument()
+    expect(screen.queryByText(/근거에 맞게 최종 판단/)).not.toBeInTheDocument()
+
+    rerender(
+      <GraphComparePanel
+        caseData={case1}
+        selectable
+        selectedVariantId="B"
+        selectionMode="prediction"
+      />,
+    )
+    expect(screen.getByText(neutral)).toBeInTheDocument()
+
+    rerender(
+      <GraphComparePanel
+        caseData={case1}
+        selectable
+        selectedVariantId="tie"
+        selectionMode="prediction"
+      />,
+    )
+    expect(screen.getByText(neutral)).toBeInTheDocument()
+  })
+
+  it('final 모드에서만 isCorrectMoreEmphasized 피드백을 표시한다', () => {
+    const case1 = graphCases[1]
+    const { rerender } = render(
+      <GraphComparePanel
+        caseData={case1}
+        selectable
+        selectedVariantId="A"
+        selectionMode="final"
+      />,
+    )
+    expect(screen.getByText(/최종 선택을 바꿔보세요/)).toBeInTheDocument()
+
+    rerender(
+      <GraphComparePanel
+        caseData={case1}
+        selectable
+        selectedVariantId="B"
+        selectionMode="final"
+      />,
+    )
+    expect(screen.getByText(/근거에 맞게 최종 판단했어요/)).toBeInTheDocument()
   })
 })
 
@@ -219,12 +301,43 @@ describe('미션별 선택과 설명 게이트', () => {
     expect(screen.getByText(/막대그래프가 잘 맞아요/)).toBeInTheDocument()
   })
 
+  it('m5에서 목적과 그래프 형태가 틀리면 observe를 통과할 수 없다', async () => {
+    const user = userEvent.setup()
+    render(<GraphInvestigatorApp />)
+    await user.click(screen.getByRole('button', { name: /사건 5\. 목적에 맞는 그래프 사건/ }))
+    await user.click(screen.getByRole('radio', { name: /시간에 따른 변화/ }))
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/목적과 그래프 형태/)
+    expect(screen.getByText(/먼저, 무엇을 보여줄지 정해요/)).toBeInTheDocument()
+  })
+
+  it('처음 예상이 틀려도 값 확인 뒤 정답으로 고쳐야 explain을 통과한다', async () => {
+    const user = userEvent.setup()
+    render(<GraphInvestigatorApp />)
+    await enterMission1ThroughObserve(user)
+    await user.click(screen.getByRole('button', { name: /값 표 보기/ }))
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+
+    await user.click(screen.getByRole('checkbox', { name: /실제 값 표 확인/ }))
+    await user.click(screen.getByRole('checkbox', { name: /축이 0에서 시작하는지 확인/ }))
+    const blanks = screen.getAllByRole('textbox')
+    await user.type(blanks[0], '6개')
+    await user.type(blanks[1], '크게')
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/최종 판단/)
+
+    await user.click(screen.getByRole('button', { name: /그래프 B를 차이가 더 크게 보이는 그래프로 선택/ }))
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    expect(screen.getByText('공정한 그래프로 고치기')).toBeInTheDocument()
+  })
+
   it('근거와 설명 문장을 남기지 않으면 explain 단계를 통과할 수 없다', async () => {
     const user = userEvent.setup()
     render(<GraphInvestigatorApp />)
     await enterMission1ThroughObserve(user)
     await user.click(screen.getByRole('button', { name: /값 표 보기/ }))
     await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    await user.click(screen.getByRole('button', { name: /그래프 B를 차이가 더 크게 보이는 그래프로 선택/ }))
     await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
     expect(screen.getByRole('alert')).toHaveTextContent(/단서를 하나 이상/)
     await user.click(screen.getByRole('checkbox', { name: /실제 값 표 확인/ }))
@@ -260,6 +373,31 @@ describe('사양서 9절: 근거 선택 + 설명 문장', () => {
     const blanks = screen.getAllByRole('textbox')
     expect(blanks.length).toBeGreaterThanOrEqual(1)
   })
+
+  it('highlightNote는 첫 미완료 빈칸 하나만 강조한다', () => {
+    const case1 = graphCases[1]
+    const state = {
+      missionId: case1.id,
+      phase: 'explain' as const,
+      valueTableOpened: true,
+      selectedEvidence: [],
+      note: '',
+      completed: false,
+    }
+    render(
+      <EvidencePanel
+        caseData={case1}
+        state={state}
+        onToggleEvidence={() => undefined}
+        onNoteChange={() => undefined}
+        highlightNote
+      />,
+    )
+    const blanks = screen.getAllByRole('textbox')
+    expect(blanks).toHaveLength(2)
+    expect(blanks[0]).toHaveClass('gi-pulse')
+    expect(blanks[1]).not.toHaveClass('gi-pulse')
+  })
 })
 
 describe('사양서 11.1절 축 수리 화면', () => {
@@ -281,11 +419,34 @@ describe('사양서 11.1절 축 수리 화면', () => {
     await enterRepairStep(user)
 
     // 시작값을 0으로
-    await user.clear(screen.getByLabelText(/시작값/))
-    await user.type(screen.getByLabelText(/시작값/), '0')
+    fireEvent.change(screen.getByLabelText(/시작값/), { target: { value: '0' } })
+    fireEvent.change(screen.getByLabelText(/눈금 한 칸/), { target: { value: '10' } })
     await user.click(screen.getByRole('button', { name: /이 설정으로 고치기/ }))
 
     expect(screen.getByText(/공정한 표현이에요|✓ 공정한 표현/)).toBeInTheDocument()
+  })
+
+  it('무변경 축은 저장되지 않아 다음 단계로 갈 수 없다', async () => {
+    const user = userEvent.setup()
+    render(<GraphInvestigatorApp />)
+    await enterRepairStep(user)
+    await user.click(screen.getByRole('button', { name: /이 설정으로 고치기/ }))
+    expect(screen.getByText(/허용된 공정한 축 설정과 맞지 않아요/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/축 설정을 확인/)
+  })
+
+  it('승인한 축을 다시 편집하면 승인 상태가 무효화된다', async () => {
+    const user = userEvent.setup()
+    render(<GraphInvestigatorApp />)
+    await enterRepairStep(user)
+    fireEvent.change(screen.getByLabelText(/시작값/), { target: { value: '0' } })
+    fireEvent.change(screen.getByLabelText(/눈금 한 칸/), { target: { value: '10' } })
+    await user.click(screen.getByRole('button', { name: /이 설정으로 고치기/ }))
+    expect(screen.getByText(/공정한 표현이에요/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/눈금 한 칸/), { target: { value: '7' } })
+    await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/축 설정을 확인/)
   })
 })
 
@@ -294,11 +455,15 @@ describe('사양서 11.1절 결과 카드', () => {
     const user = userEvent.setup()
     render(<GraphInvestigatorApp />)
     await enterRepairStep(user)
+    fireEvent.change(screen.getByLabelText(/시작값/), { target: { value: '0' } })
+    fireEvent.change(screen.getByLabelText(/눈금 한 칸/), { target: { value: '10' } })
     await user.click(screen.getByRole('button', { name: /이 설정으로 고치기/ }))
     await user.click(screen.getByRole('button', { name: /다음 단계로/ }))
 
     expect(screen.getByText('수사 기록 카드')).toBeInTheDocument()
     expect(screen.getByText(/기록 복사/)).toBeInTheDocument()
+    expect(screen.getByText('처음 예상')).toBeInTheDocument()
+    expect(screen.getByText('값 확인 뒤 판단')).toBeInTheDocument()
   })
 })
 

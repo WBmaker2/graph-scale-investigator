@@ -34,7 +34,7 @@ export function PurposeChoicePanel({
     selectedPurpose === caseData.intendedPurpose && selectedChartType === caseData.chartType
 
   return (
-    <section className="gi-purpose-panel" aria-labelledby="purpose-heading">
+    <section className={`gi-purpose-panel ${highlight ? 'gi-pulse' : ''}`} aria-labelledby="purpose-heading">
       <h3 id="purpose-heading" className="gi-section-title">
         먼저, 무엇을 보여줄지 정해요
       </h3>
@@ -45,7 +45,7 @@ export function PurposeChoicePanel({
       <fieldset className="gi-choice-fieldset">
         <legend className="gi-subsection-title">보여줄 목적</legend>
         <div className="gi-purpose-options" role="radiogroup" aria-label="그래프 목적 선택">
-          {options.map((option, index) => {
+          {options.map((option) => {
             const selected = selectedPurpose === option.id
             return (
               <button
@@ -53,7 +53,7 @@ export function PurposeChoicePanel({
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                className={`gi-purpose-option ${selected ? 'gi-purpose-option-selected' : ''} ${highlight && index === 0 && !selectedPurpose ? 'gi-pulse' : ''}`}
+                className={`gi-purpose-option ${selected ? 'gi-purpose-option-selected' : ''}`}
                 onClick={() => onSelectPurpose(option.id, option.chartType)}
               >
                 <span className="gi-purpose-option-label">{option.label}</span>

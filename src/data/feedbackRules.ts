@@ -34,7 +34,7 @@ export function getEvidenceFeedback(
   if (hasValueTable && (hasAxis || hasUnit)) {
     return {
       level: 'full',
-      message: '수치와 표현을 함께 확인했어요. 훌륭한 수사예요.',
+      message: '수치와 표현을 함께 확인했어요. 이제 값에 맞게 최종 판단을 골라보세요.',
     }
   }
 

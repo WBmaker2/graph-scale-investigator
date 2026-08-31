@@ -1,7 +1,7 @@
 /**
  * SVG 직접 렌더링 차트 (사양서 18절 위험 대응: 라이브러리 자동 스케일 차단)
  *  - 축은 axisConfig(min/max/tickStep)로 100% 명시적 제어
- *  - 색이 아닌 라벨·패턴으로 정직/주의 구분 (사양서 12·10.2절)
+ *  - 정답을 암시하지 않는 중립 라벨·패턴을 사용 (사양서 12·10.2절)
  *  - role="img" + title/desc로 스크린리더 지원 (사양서 12절)
  *  - 키보드 접근 가능한 데이터 포인트 (사양서 12절)
  */
@@ -82,8 +82,9 @@ export function InvestigationChart({
   const learnerLabel = `그래프 ${variant.id}`
   const title = `${learnerLabel}: ${caseData.title}. 세로축 ${axis.min}부터 ${axis.max}까지, 한 칸 ${axis.tickStep}${axis.unit}.`
 
-  // 정직/주의 패턴 - 색 외에 텍스처로 구분 (사양서 12절 색 의존 금지)
-  const patternId = `pattern-${chartId}-${variant.tag}`
+  // 비교 단계에서는 변형의 tag가 정답 단서가 되지 않도록 같은 중립 패턴을 쓴다.
+  const patternId = `pattern-${chartId}-neutral`
+  const lineStrokeDasharray = '6 3'
   const titleId = `${chartId}-title`
   const descId = `${chartId}-desc`
 
@@ -127,25 +128,16 @@ export function InvestigationChart({
         </desc>
 
         <defs>
-          {/* 정직: 사선 패턴 / 주의: 점 패턴. 색 외 텍스처로 구분 (사양서 12절) */}
+          {/* A/B 정답을 색·무늬로 암시하지 않는 중립 패턴 */}
           <pattern
-            id={`pattern-${chartId}-fair`}
+            id={patternId}
             patternUnits="userSpaceOnUse"
             width="6"
             height="6"
             patternTransform="rotate(45)"
           >
-            <rect width="6" height="6" fill="#dbeafe" />
-            <line x1="0" y1="0" x2="0" y2="6" stroke="#2563eb" strokeWidth="2" />
-          </pattern>
-          <pattern
-            id={`pattern-${chartId}-watch`}
-            patternUnits="userSpaceOnUse"
-            width="6"
-            height="6"
-          >
-            <rect width="6" height="6" fill="#fef3c7" />
-            <circle cx="3" cy="3" r="1.5" fill="#d97706" />
+            <rect width="6" height="6" fill="#e2e8f0" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" strokeWidth="2" />
           </pattern>
         </defs>
 
@@ -229,7 +221,7 @@ export function InvestigationChart({
                   width={barWidth}
                   height={Math.max(0, h)}
                   fill={`url(#${patternId})`}
-                  stroke={variant.tag === 'fair' ? '#2563eb' : '#d97706'}
+                  stroke="#475569"
                   strokeWidth="1.5"
                 />
                 {showValueLabels && (
@@ -270,7 +262,7 @@ export function InvestigationChart({
                   .join(' ') +
                 ` L ${margin.left + barSlot * (values.length - 1) + barSlot / 2} ${margin.top + innerH} L ${margin.left + barSlot / 2} ${margin.top + innerH} Z`
               }
-              fill={variant.tag === 'fair' ? 'rgba(37, 99, 235, 0.12)' : 'rgba(217, 119, 6, 0.12)'}
+              fill="rgba(71, 85, 105, 0.12)"
             />
             {/* 선 */}
             <polyline
@@ -282,10 +274,10 @@ export function InvestigationChart({
                 })
                 .join(' ')}
               fill="none"
-              stroke={variant.tag === 'fair' ? '#2563eb' : '#d97706'}
+              stroke="#475569"
               strokeWidth="2.5"
               strokeLinejoin="round"
-              strokeDasharray={variant.tag === 'watch' ? '6 3' : undefined}
+              strokeDasharray={lineStrokeDasharray}
             />
             {/* 포인트 + 값 라벨 */}
             {values.map((v, i) => {
@@ -297,7 +289,7 @@ export function InvestigationChart({
                     cx={x}
                     cy={y}
                     r="5"
-                    fill={variant.tag === 'fair' ? '#2563eb' : '#d97706'}
+                    fill="#475569"
                     stroke="#fff"
                     strokeWidth="1.5"
                   />

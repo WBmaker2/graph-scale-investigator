@@ -6,6 +6,7 @@
  */
 import { useCallback, useRef, useState } from 'react'
 import type { InvestigationState, Phase, AxisConfig, GraphCase, GraphChoice } from '@/types'
+import { assessRepair, isCorrectMoreEmphasized } from '@/lib/graphValidation'
 
 const PHASE_ORDER: Phase[] = ['observe', 'check-values', 'explain', 'repair', 'reflect']
 
@@ -14,6 +15,7 @@ function createInitialState(missionId: string): InvestigationState {
     missionId,
     phase: 'observe',
     selectedGraphId: undefined,
+    initialGraphChoice: undefined,
     selectedPurpose: undefined,
     selectedChartType: undefined,
     valueTableOpened: false,
@@ -50,6 +52,17 @@ export function canAdvance(
       reason: '먼저 목적과 그래프 형태를 골라보세요.',
     }
   }
+  if (
+    state.phase === 'observe' &&
+    mission?.purposeOptions &&
+    mission.purposeOptions.length > 0 &&
+    (state.selectedPurpose !== mission.intendedPurpose || state.selectedChartType !== mission.chartType)
+  ) {
+    return {
+      ok: false,
+      reason: '자료가 보여주려는 목적과 그래프 형태가 맞는지 다시 살펴보세요.',
+    }
+  }
   // observe → check-values: 먼저 그래프를 비교하며 하나 골라야
   if (state.phase === 'observe' && !state.selectedGraphId) {
     return {
@@ -69,13 +82,19 @@ export function canAdvance(
       reason: '확인한 단서를 하나 이상 골라 근거를 남겨보세요.',
     }
   }
+  if (state.phase === 'explain' && mission && !isCorrectMoreEmphasized(mission, state.selectedGraphId ?? '')) {
+    return {
+      ok: false,
+      reason: '값과 축을 확인한 뒤 최종 판단을 다시 골라보세요.',
+    }
+  }
   if (state.phase === 'explain' && (!state.note.trim() || state.note.includes('___'))) {
     return {
       ok: false,
       reason: '설명 문장의 빈칸을 모두 채워 주세요.',
     }
   }
-  if (state.phase === 'repair' && !state.repairedAxis) {
+  if (state.phase === 'repair' && (!state.repairedAxis || !mission || !assessRepair(state.repairedAxis, mission).accepted)) {
     return {
       ok: false,
       reason: '축 설정을 확인한 뒤 ‘이 설정으로 고치기’를 눌러 주세요.',
@@ -106,7 +125,11 @@ export function useInvestigationState(mission: GraphCase) {
 
   /** '차이가 더 크게 보이는 그래프' 선택 */
   const selectGraph = useCallback((variantId: GraphChoice) => {
-    setState((s) => ({ ...s, selectedGraphId: variantId }))
+    setState((s) => ({
+      ...s,
+      selectedGraphId: variantId,
+      initialGraphChoice: s.initialGraphChoice ?? variantId,
+    }))
   }, [])
 
   /** 목적과 추천 그래프 형태를 함께 선택한다. */
@@ -131,7 +154,7 @@ export function useInvestigationState(mission: GraphCase) {
   }, [])
 
   /** 축 수리 결과 저장 */
-  const setRepairedAxis = useCallback((axis: AxisConfig) => {
+  const setRepairedAxis = useCallback((axis?: AxisConfig) => {
     setState((s) => ({ ...s, repairedAxis: axis }))
   }, [])
 

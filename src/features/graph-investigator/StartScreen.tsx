@@ -21,6 +21,9 @@ export function StartScreen({ onStart }: Props) {
         <p className="gi-start-subtitle">
           같은 자료를 다른 축으로 그리면 판단이 어떻게 달라지는지 수사하는 한 차시 활동
         </p>
+        <button type="button" className="gi-primary-btn gi-start-hero-cta gi-pulse" onClick={() => onStart(0)}>
+          추천 연습 시작 <span className="gi-start-cta-meta">약 3분</span> →
+        </button>
       </header>
 
       <section className="gi-start-intro" aria-labelledby="intro-heading">
@@ -40,15 +43,15 @@ export function StartScreen({ onStart }: Props) {
           <svg viewBox="0 0 280 112" role="img" aria-label="축이 다른 두 막대그래프 예시">
             <line x1="22" y1="18" x2="22" y2="88" stroke="currentColor" strokeWidth="1.5" />
             <line x1="22" y1="88" x2="126" y2="88" stroke="currentColor" strokeWidth="1.5" />
-            <rect x="38" y="34" width="18" height="54" rx="3" fill="var(--gi-fair-fg)" opacity=".78" />
-            <rect x="72" y="27" width="18" height="61" rx="3" fill="var(--gi-fair-fg)" opacity=".78" />
-            <rect x="106" y="20" width="18" height="68" rx="3" fill="var(--gi-fair-fg)" opacity=".78" />
+            <rect x="38" y="34" width="18" height="54" rx="3" fill="var(--gi-text-muted)" opacity=".78" />
+            <rect x="72" y="27" width="18" height="61" rx="3" fill="var(--gi-text-muted)" opacity=".78" />
+            <rect x="106" y="20" width="18" height="68" rx="3" fill="var(--gi-text-muted)" opacity=".78" />
             <text x="75" y="105" textAnchor="middle">A · 0 시작</text>
             <line x1="154" y1="54" x2="154" y2="88" stroke="currentColor" strokeWidth="1.5" />
             <line x1="154" y1="88" x2="258" y2="88" stroke="currentColor" strokeWidth="1.5" />
-            <rect x="170" y="45" width="18" height="43" rx="3" fill="var(--gi-watch-fg)" opacity=".78" />
-            <rect x="204" y="35" width="18" height="53" rx="3" fill="var(--gi-watch-fg)" opacity=".78" />
-            <rect x="238" y="25" width="18" height="63" rx="3" fill="var(--gi-watch-fg)" opacity=".78" />
+            <rect x="170" y="45" width="18" height="43" rx="3" fill="var(--gi-text-muted)" opacity=".78" />
+            <rect x="204" y="35" width="18" height="53" rx="3" fill="var(--gi-text-muted)" opacity=".78" />
+            <rect x="238" y="25" width="18" height="63" rx="3" fill="var(--gi-text-muted)" opacity=".78" />
             <text x="206" y="105" textAnchor="middle">B · 시작점 확인</text>
           </svg>
         </div>
@@ -72,7 +75,7 @@ export function StartScreen({ onStart }: Props) {
             <li key={c.id}>
               <button
                 type="button"
-                className={`gi-mission-card ${i === 0 ? 'gi-pulse' : ''}`}
+                className="gi-mission-card"
                 onClick={() => onStart(i)}
               >
                 <span className="gi-mission-card-num">
@@ -120,6 +123,9 @@ export function StartScreen({ onStart }: Props) {
               </li>
               <li>
                 <strong>2026-08-22</strong> · 단위 변환·눈금선·동점 선택·목적 선택과 모바일 입력 흐름을 개선했습니다.
+              </li>
+              <li>
+                <strong>2026-08-31</strong> · 처음 예상과 최종 판단을 분리하고, 정답을 암시하던 A/B 색·무늬를 중립화했으며 목적·축 수리 게이트·공정 축 도구·모바일 시작 CTA를 다듬었습니다.
               </li>
             </ul>
           </div>
