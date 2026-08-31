@@ -3,8 +3,8 @@
 - 구현·검증일: 2026-08-31
 - 모드: `full`
 - 기준 문서: `elementary-webapp-ux-plan.md`, `elementary-webapp-ux-audit.md`, `elementary-webapp-ux-language-audit.md`, `elementary-webapp-ux-simulation-decision.md`
-- 작업 범위: 로컬 코드·콘텐츠·디자인·UI·테스트 개선
-- 제외: VoiceOver, 커밋·푸시·배포·외부 HVC 등록
+- 작업 범위: 로컬 코드·콘텐츠·디자인·UI·테스트 개선과 릴리스 검증
+- 제외: VoiceOver, 외부 HVC 등록
 
 ## 실행 경로
 
@@ -93,6 +93,8 @@ git diff --check: pass
 | 모션 감소 | 320px | `animation: none`, 2px 정적 링·box-shadow 유지 |
 | 최종 페이지 콘솔 | 1280px | 오류 0, 경고 0 |
 | 최종 페이지 자원 | 1280px | 앱 자원 200 OK |
+| 공개 Pages 실제 학습자 경로 | 375px | 사건 1의 값 확인 → 최종 판단 수정 → 축 수리 → 수사 기록 통과 |
+| 공개 시작 화면 반응형 | 320·1280px | CTA 표시·가로 문서 넘침 없음 |
 
 브라우저 검증 중 Vite를 의도적으로 재시작할 때 발생한 일시적 `ERR_CONNECTION_REFUSED`는 최종 페이지와 앱 동작의 오류가 아닙니다. 재시작 뒤 새 페이지에서 콘솔 오류·경고 0건과 모든 자원 성공을 다시 확인했습니다.
 
@@ -112,5 +114,14 @@ git diff --check: pass
 
 - 실제 초등학생 또는 교사의 교실 관찰 평가는 아직 수행하지 않았습니다.
 - VoiceOver 구현·검증은 프로젝트 지침에 따라 제외했습니다. 키보드·DOM·포커스 검증은 유지했습니다.
-- 이번 요청 범위에서 커밋·푸시·배포·외부 HVC 등록은 수행하지 않았습니다.
-- 로컬 HVC는 실행 중인 `http://127.0.0.1:5174/`에서 확인할 수 있습니다.
+- 외부 HVC 등록은 별도 운영 작업으로 남겨 두었습니다.
+
+## 릴리스 검증
+
+- 커밋: `40b0d5b8da30750c13ad2daa45466e5453fb57ac` (`feat: improve evidence-based graph investigation`)
+- 푸시: `main` → `origin/main` 완료
+- CI: [Quality checks 성공](https://github.com/WBmaker2/graph-scale-investigator/actions/runs/33383836979)
+- Pages: [공개 앱 열기](https://wbmaker2.github.io/graph-scale-investigator/) · 상태 `built`
+- 공개 최종 자원: `index-c1wB7d44.js`, `index-BVgpdm4s.css` 모두 `200 OK`
+- 공개 브라우저 최종 콘솔: 오류 0, 경고 0
+- 로컬 HVC: 실행 중인 `http://127.0.0.1:5174/`에서 확인할 수 있습니다.
